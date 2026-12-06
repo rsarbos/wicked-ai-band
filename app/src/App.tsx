@@ -14,6 +14,9 @@ import { FretboardRadar } from './components/FretboardRadar'
 import type { ChatMessage } from './components/GhostConsole'
 import { GhostConsole } from './components/GhostConsole'
 import { HighwayCanvas } from './components/HighwayCanvas'
+import type { LaunchStudioPayload } from './components/LandingPage'
+import { LandingPage } from './components/LandingPage'
+import { LessonScorecardModal } from './components/LessonScorecardModal'
 import {
   ContextualHintToast,
   GuidedTourSpotlight,
@@ -58,6 +61,51 @@ const INITIAL_STEMS: StemMixer = {
   bass: { vol: 0.85, muted: false },
   chords: { vol: 0.7, muted: false },
   lead: { vol: 0.6, muted: false },
+}
+
+const AUDIO_PREFS_STORAGE_KEY = 'wicked_ai_band_audio_prefs_v1'
+
+interface AudioPrefs {
+  deviceId: string
+  inputGain: number
+  noiseGatePct: number
+  clarityThreshold: number
+  latencyOffsetMs: number
+}
+
+const DEFAULT_AUDIO_PREFS: AudioPrefs = {
+  deviceId: '',
+  inputGain: 2.0,
+  noiseGatePct: 12,
+  clarityThreshold: 0.72,
+  latencyOffsetMs: 15,
+}
+
+function loadAudioPrefs(): AudioPrefs {
+  if (typeof localStorage === 'undefined') return { ...DEFAULT_AUDIO_PREFS }
+  try {
+    const raw = localStorage.getItem(AUDIO_PREFS_STORAGE_KEY)
+    if (!raw) return { ...DEFAULT_AUDIO_PREFS }
+    const parsed = JSON.parse(raw) as Partial<AudioPrefs>
+    return {
+      deviceId: typeof parsed.deviceId === 'string' ? parsed.deviceId : '',
+      inputGain: typeof parsed.inputGain === 'number' ? parsed.inputGain : 2.0,
+      noiseGatePct: typeof parsed.noiseGatePct === 'number' ? parsed.noiseGatePct : 12,
+      clarityThreshold: typeof parsed.clarityThreshold === 'number' ? parsed.clarityThreshold : 0.72,
+      latencyOffsetMs: typeof parsed.latencyOffsetMs === 'number' ? parsed.latencyOffsetMs : 15,
+    }
+  } catch {
+    return { ...DEFAULT_AUDIO_PREFS }
+  }
+}
+
+function saveAudioPrefs(prefs: AudioPrefs): void {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.setItem(AUDIO_PREFS_STORAGE_KEY, JSON.stringify(prefs))
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function createInitialGameState(): GameState {
@@ -118,6 +166,8 @@ export function App() {
   const songFirstBeatSecRef = useRef(0)
   const ghostInputRef = useRef<HTMLInputElement>(null)
 
+  const [viewMode, setViewMode] = useState<'landing' | 'studio'>('landing')
+  const [initialAudioPrefs] = useState<AudioPrefs>(() => loadAudioPrefs())
   const [exercise, setExercise] = useState<Exercise>(() => PRESETS[DEFAULT_PRESET])
   const [isPlaying, setIsPlaying] = useState(false)
   const [waitMode, setWaitMode] = useState(false)
@@ -132,6 +182,15 @@ export function App() {
   const [academyProgress, setAcademyProgress] = useState<AcademyProgressMap>(() =>
     loadAcademyProgress(),
   )
+  const [scorecard, setScorecard] = useState<{
+    lesson: AcademyLesson
+    score: number
+    hits: number
+    totalNotes: number
+    accuracyPct: number
+    vibratoHits: number
+    tempoBpm: number
+  } | null>(null)
 
   const [hud, setHud] = useState({
     score: 0,
@@ -159,7 +218,7 @@ export function App() {
   })
 
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
-  const [selectedDeviceId, setSelectedDeviceId] = useState('')
+  const [selectedDeviceId, setSelectedDeviceId] = useState(initialAudioPrefs.deviceId)
   const [audioStatus, setAudioStatus] = useState({ label: 'Disconnected', color: '#94a3b8' })
   const [isAudioConnected, setIsAudioConnected] = useState(false)
   const [isCalibrating, setIsCalibrating] = useState(false)
@@ -176,10 +235,16 @@ export function App() {
   const missionMatchSinceRef = useRef<number | null>(null)
   const missionAdvancingRef = useRef(false)
 
-  const [inputGain, setInputGain] = useState(2.0)
-  const [noiseGatePct, setNoiseGatePct] = useState(12)
-  const [clarityThreshold, setClarityThreshold] = useState(0.72)
-  const dspConfigRef = useRef({ inputGain: 2.0, noiseGatePct: 12, clarityThreshold: 0.72 })
+  const [inputGain, setInputGain] = useState(initialAudioPrefs.inputGain)
+  const [noiseGatePct, setNoiseGatePct] = useState(initialAudioPrefs.noiseGatePct)
+  const [clarityThreshold, setClarityThreshold] = useState(initialAudioPrefs.clarityThreshold)
+  const [latencyOffsetMs, setLatencyOffsetMs] = useState(initialAudioPrefs.latencyOffsetMs)
+  const dspConfigRef = useRef({
+    inputGain: initialAudioPrefs.inputGain,
+    noiseGatePct: initialAudioPrefs.noiseGatePct,
+    clarityThreshold: initialAudioPrefs.clarityThreshold,
+    latencyOffsetMs: initialAudioPrefs.latencyOffsetMs,
+  })
 
   const [stems, setStems] = useState<StemMixer>(() => structuredClone(INITIAL_STEMS))
   const [loadedSong, setLoadedSong] = useState<{ label: string; method: string } | null>(null)
@@ -430,6 +495,13 @@ export function App() {
         const nextGate = Math.min(38, Math.max(4, Math.ceil(maxRmsPct + 3)))
         dspConfigRef.current.noiseGatePct = nextGate
         setNoiseGatePct(nextGate)
+        saveAudioPrefs({
+          deviceId: selectedDeviceId,
+          inputGain: dspConfigRef.current.inputGain,
+          noiseGatePct: nextGate,
+          clarityThreshold: dspConfigRef.current.clarityThreshold,
+          latencyOffsetMs: dspConfigRef.current.latencyOffsetMs,
+        })
         setIsCalibrating(false)
         appendChat(
           'ghost',
@@ -437,7 +509,7 @@ export function App() {
         )
       }
     }, 50)
-  }, [appendChat])
+  }, [appendChat, selectedDeviceId])
 
   // Main 60fps Audio DSP + Beat Progression Loop
   useEffect(() => {
@@ -554,11 +626,13 @@ export function App() {
         }
       }
 
-      // 3. Auto-detect hit & vibrato bonus
+      // 3. Auto-detect hit & vibrato bonus (with configurable audio latency compensation)
       const target = activeNote(s.exercise, s.currentBeat, s.hitIds)
       if (s.detectedMidi !== null && target && !s.hitIds.has(target.id)) {
         const targetBeat = globalBeat(target)
-        const beatDiff = Math.abs(targetBeat - s.currentBeat)
+        const latencyBeats =
+          (dspConfigRef.current.latencyOffsetMs / 1000) * (s.exercise.groove.tempoBpm / 60)
+        const beatDiff = Math.abs(targetBeat - (s.currentBeat - latencyBeats))
         const expectedSlideMidi =
           target.articulation === 'slide' && target.slideToFret !== undefined
             ? STRINGS[stringIdx(target.string)].baseMidi + target.slideToFret
@@ -617,14 +691,35 @@ export function App() {
 
         const { minBeat, maxBeat } = computeLoopBounds(s)
         if (s.currentBeat >= maxBeat) {
-          if (activeLessonIdRef.current && s.exercise.notes.length > 0) {
+          const isFullLessonPass =
+            Boolean(activeLessonIdRef.current) &&
+            !s.loopRange &&
+            s.selectedBarFilter === 0 &&
+            s.exercise.notes.length > 0
+          if (isFullLessonPass && activeLessonIdRef.current) {
             const lessonId = activeLessonIdRef.current
-            const passAccuracy = Math.min(
-              100,
-              Math.round((s.hitIds.size / s.exercise.notes.length) * 100),
-            )
+            const hitsCount = s.hitIds.size
+            const totalNotesCount = s.exercise.notes.length
+            const passAccuracy = Math.min(100, Math.round((hitsCount / totalNotesCount) * 100))
             const passScore = s.score
+            const vibratoCount = s.vibratoBonusIds.size
+            const passTempo = s.exercise.groove.tempoBpm
             setAcademyProgress((prev) => saveLessonResult(prev, lessonId, passScore, passAccuracy))
+            const finishedLesson = ACADEMY_LESSONS.find((l) => l.id === lessonId)
+            if (finishedLesson) {
+              s.isPlaying = false
+              setIsPlaying(false)
+              stemPlayerRef.current?.stop()
+              setScorecard({
+                lesson: finishedLesson,
+                score: passScore,
+                hits: hitsCount,
+                totalNotes: totalNotesCount,
+                accuracyPct: passAccuracy,
+                vibratoHits: vibratoCount,
+                tempoBpm: passTempo,
+              })
+            }
           }
           s.currentBeat = minBeat
           s.lastSynthStep = -1
@@ -1168,8 +1263,83 @@ export function App() {
 
   const masteredCount = ACADEMY_LESSONS.filter((l) => academyProgress[l.id]?.completed).length
 
+  const persistAudioPrefs = useCallback(
+    (patch: Partial<AudioPrefs>) => {
+      saveAudioPrefs({
+        deviceId: patch.deviceId ?? selectedDeviceId,
+        inputGain: patch.inputGain ?? dspConfigRef.current.inputGain,
+        noiseGatePct: patch.noiseGatePct ?? dspConfigRef.current.noiseGatePct,
+        clarityThreshold: patch.clarityThreshold ?? dspConfigRef.current.clarityThreshold,
+        latencyOffsetMs: patch.latencyOffsetMs ?? dspConfigRef.current.latencyOffsetMs,
+      })
+    },
+    [selectedDeviceId],
+  )
+
+  const handleLaunchStudio = useCallback(
+    (payload: LaunchStudioPayload) => {
+      setViewMode('studio')
+      setScorecard(null)
+      if (payload.exercise && payload.backing) {
+        activeLessonIdRef.current = null
+        setActiveLessonId(null)
+        loadSession(payload.exercise, payload.backing)
+        setOnboarding((prev) => {
+          const next = saveOnboardingState({ ...prev, phase: 'idle', completed: true })
+          onboardingRef.current = next
+          return next
+        })
+        appendChat(
+          'ghost',
+          `Loaded "${payload.exercise.title}" from the Landing Showcase (${payload.exercise.groove.tempoBpm} BPM). Ready when you are.`,
+        )
+        return
+      }
+      if (payload.startMode === 'mission001') {
+        startMission001()
+      } else if (payload.startMode === 'tour') {
+        handleStartFirstSession()
+      } else if (payload.startMode === 'academy') {
+        setOnboarding((prev) => {
+          const next = saveOnboardingState({ ...prev, phase: 'idle', completed: true })
+          onboardingRef.current = next
+          return next
+        })
+        setActiveSideTab('academy')
+      } else {
+        setOnboarding((prev) => {
+          const next = saveOnboardingState({ ...prev, phase: 'idle', completed: true })
+          onboardingRef.current = next
+          return next
+        })
+      }
+    },
+    [appendChat, handleStartFirstSession, loadSession, startMission001],
+  )
+
+  const handleGoHome = useCallback(() => {
+    stateRef.current.isPlaying = false
+    setIsPlaying(false)
+    stemPlayerRef.current?.stop()
+    setScorecard(null)
+    setViewMode('landing')
+  }, [])
+
+  const currentLessonIndex = scorecard
+    ? ACADEMY_LESSONS.findIndex((l) => l.id === scorecard.lesson.id)
+    : -1
+  const nextAcademyLesson =
+    currentLessonIndex >= 0 && currentLessonIndex + 1 < ACADEMY_LESSONS.length
+      ? ACADEMY_LESSONS[currentLessonIndex + 1]
+      : null
+
+  if (viewMode === 'landing') {
+    return <LandingPage onLaunchStudio={handleLaunchStudio} masteredCount={masteredCount} />
+  }
+
   return (
-    <div className="app-shell">
+    <div className="studio-layout">
+      <div className="app-shell">
       {/* Non-Blocking Left Expandable Navigation Rail & Drawer */}
       <SideNavDrawer
         activeTab={activeSideTab}
@@ -1188,6 +1358,7 @@ export function App() {
         exerciseSubtitle={exercise.subtitle}
         onStartTour={handleStartFirstSession}
         onStartMission001={startMission001}
+        onGoHome={handleGoHome}
         mission001Completed={onboarding.mission001Completed}
       >
         {activeSideTab === 'academy' && (
@@ -1210,7 +1381,10 @@ export function App() {
           <AudioAndCasperPanel
             devices={devices}
             selectedDeviceId={selectedDeviceId}
-            onSelectDevice={setSelectedDeviceId}
+            onSelectDevice={(id) => {
+              setSelectedDeviceId(id)
+              persistAudioPrefs({ deviceId: id })
+            }}
             audioStatus={audioStatus}
             onConnectAudio={handleConnectAudio}
             onCalibrateFloor={handleCalibrateFloor}
@@ -1220,6 +1394,7 @@ export function App() {
             onGainChange={(val) => {
               dspConfigRef.current.inputGain = val
               setInputGain(val)
+              persistAudioPrefs({ inputGain: val })
               if (inputChainRef.current) {
                 inputChainRef.current.gainNode.gain.value = val
               }
@@ -1228,11 +1403,19 @@ export function App() {
             onGateChange={(val) => {
               dspConfigRef.current.noiseGatePct = val
               setNoiseGatePct(val)
+              persistAudioPrefs({ noiseGatePct: val })
             }}
             clarityThreshold={clarityThreshold}
             onClarityChange={(val) => {
               dspConfigRef.current.clarityThreshold = val
               setClarityThreshold(val)
+              persistAudioPrefs({ clarityThreshold: val })
+            }}
+            latencyOffsetMs={latencyOffsetMs}
+            onLatencyChange={(val) => {
+              dspConfigRef.current.latencyOffsetMs = val
+              setLatencyOffsetMs(val)
+              persistAudioPrefs({ latencyOffsetMs: val })
             }}
             stems={stems}
             onStemVolChange={handleStemVolChange}
@@ -1414,6 +1597,44 @@ export function App() {
       )}
 
       <ContextualHintToast hintId={activeHintId} onDismiss={handleDismissHint} />
+
+      {scorecard && (
+        <LessonScorecardModal
+          lesson={scorecard.lesson}
+          score={scorecard.score}
+          hits={scorecard.hits}
+          totalNotes={scorecard.totalNotes}
+          accuracyPct={scorecard.accuracyPct}
+          vibratoHits={scorecard.vibratoHits}
+          tempoBpm={scorecard.tempoBpm}
+          hasNextLesson={nextAcademyLesson !== null}
+          onRetrySlower={() => {
+            const slowerBpm = Math.max(50, scorecard.tempoBpm - 10)
+            const lesson = scorecard.lesson
+            setScorecard(null)
+            handleStartAcademyLesson(lesson)
+            handleTempoChange(slowerBpm)
+          }}
+          onReplaySame={() => {
+            const bpm = scorecard.tempoBpm
+            const lesson = scorecard.lesson
+            setScorecard(null)
+            handleStartAcademyLesson(lesson)
+            handleTempoChange(bpm)
+          }}
+          onNextLesson={() => {
+            if (!nextAcademyLesson) {
+              setScorecard(null)
+              return
+            }
+            const nextL = nextAcademyLesson
+            setScorecard(null)
+            handleStartAcademyLesson(nextL)
+          }}
+          onClose={() => setScorecard(null)}
+        />
+      )}
+      </div>
     </div>
   )
 }

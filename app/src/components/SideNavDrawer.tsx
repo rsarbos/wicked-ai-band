@@ -20,6 +20,7 @@ interface SideNavDrawerProps {
   exerciseSubtitle: string
   onStartTour: () => void
   onStartMission001: () => void
+  onGoHome?: () => void
   mission001Completed: boolean
   children: ReactNode
 }
@@ -98,6 +99,7 @@ export function SideNavDrawer({
   exerciseSubtitle,
   onStartTour,
   onStartMission001,
+  onGoHome,
   mission001Completed,
   children,
 }: SideNavDrawerProps) {
@@ -155,17 +157,33 @@ export function SideNavDrawer({
           })}
         </div>
 
-        <button
-          type="button"
-          className="side-nav-btn"
-          onClick={onStartTour}
-          title="Guided Tour"
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-          <span className="side-nav-label">Tour</span>
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="side-nav-btn"
+            onClick={onStartTour}
+            title="Guided Tour"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <span className="side-nav-label">Tour</span>
+          </button>
+          {onGoHome && (
+            <button
+              type="button"
+              className="side-nav-btn"
+              onClick={onGoHome}
+              title="Back to Landing Overview"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <path d="M3 10.5L12 3l9 7.5" />
+                <path d="M5 9.5V21h14V9.5" />
+              </svg>
+              <span className="side-nav-label">Home</span>
+            </button>
+          )}
+        </div>
       </nav>
 
       {/* Expandable Side Drawer */}

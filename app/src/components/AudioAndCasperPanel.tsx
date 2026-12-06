@@ -25,6 +25,8 @@ interface AudioAndCasperPanelProps {
   onGateChange: (val: number) => void
   clarityThreshold: number
   onClarityChange: (val: number) => void
+  latencyOffsetMs: number
+  onLatencyChange: (val: number) => void
   stems: StemMixer
   onStemVolChange: (stem: StemName, vol: number) => void
   onStemMuteToggle: (stem: StemName) => void
@@ -60,6 +62,8 @@ export function AudioAndCasperPanel({
   onGateChange,
   clarityThreshold,
   onClarityChange,
+  latencyOffsetMs,
+  onLatencyChange,
   stems,
   onStemVolChange,
   onStemMuteToggle,
@@ -219,6 +223,18 @@ export function AudioAndCasperPanel({
               style={{ width: '75px', verticalAlign: 'middle' }}
             />
           </label>
+          <label title="Compensate USB / OS audio buffer latency">
+            Latency: <strong>{latencyOffsetMs}ms</strong>{' '}
+            <input
+              type="range"
+              min={0}
+              max={80}
+              step={5}
+              value={latencyOffsetMs}
+              onChange={(e) => onLatencyChange(Number(e.target.value))}
+              style={{ width: '75px', verticalAlign: 'middle' }}
+            />
+          </label>
         </div>
         </div>
       )}
@@ -311,7 +327,7 @@ export function AudioAndCasperPanel({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <span>Drop MP3 / WAV / OGG to split stems &amp; auto-chart</span>
+            <span>Local 4-band DSP preview (Studio GPU stems coming soon)</span>
             <input
               ref={fileInputRef}
               type="file"
