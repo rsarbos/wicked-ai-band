@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wicked AI Band — Ghost & Casper Guitar Highway Studio</title>
+<style>
+  :root {
+    --bg-canvas: #0c0d10;
+    --bg-panel: #13151a;
+    --bg-card: #191c23;
+    --bg-card-hover: #21252f;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-active: rgba(96, 165, 250, 0.55);
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #22d3ee;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-pink: #ec4899;
+    --accent-purple: #a855f7;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.4;
+    padding: 16px;
+    min-height: 100vh;
+  }
+
+  .app-shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Top Header & HUD Cards */
+  .top-hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand-title-block h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.16);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+  }
+
+  .brand-subtitle {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .hud-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .hud-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 8px 14px;
+    min-width: 96px;
+  }
+
+  .hud-card .label {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .hud-card .value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sp-bar-wrap {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 999px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+
+  .sp-bar-fill {
+    height: 100%;
+    background: var(--accent-emerald);
+    width: 50%;
+    transition: width 0.15s ease, background 0.2s ease;
+  }
+
+  /* Panel Container */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+
+  .panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .panel-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .panel-meta {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bar Filter Pills */
+  .bar-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .bar-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .bar-pill:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+  }
+
+  .bar-pill.active {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: #60a5fa;
+    color: #93c5fd;
+    font-weight: 600;
+  }
+
+  /* Canvases */
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
+    background: #101216;
+  }
+
+  #previzCanvas {
+    height: 92px;
+    cursor: pointer;
+    border: 1px solid var(--border-subtle);
+  }
+
+  #highwayCanvas {
+    height: 330px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  #fretboardCanvas {
+    height: 112px;
+    margin-top: 10px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  /* Transport Controls Row */
+  .transport-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .transport-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .btn-primary {
+    background: #1d4ed8;
+    border-color: #3b82f6;
+    color: #ffffff;
+  }
+
+  .btn-primary:hover {
+    background: #2563eb;
+  }
+
+  .btn-toggle.active {
+    background: rgba(59, 130, 246, 0.18);
+    border-color: #60a5fa;
+    color: #93c5fd;
+  }
+
+  .btn-sp.ready {
+    border-color: #22d3ee;
+    color: #67e8f9;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+  }
+
+  .btn-sp.active {
+    background: #0891b2;
+    border-color: #22d3ee;
+    color: #ffffff;
+  }
+
+  .tempo-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .tempo-box input[type="range"] {
+    width: 110px;
+    accent-color: #60a5fa;
+  }
+
+  .tempo-val {
+    color: var(--text-primary);
+    font-weight: 700;
+    min-width: 56px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bottom Grid: Ghost Chat + Casper Stems + Audio/Tuner Calibration */
+  .studio-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 920px) {
+    .studio-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Ghost Console */
+  .chat-log {
+    height: 150px;
+    overflow-y: auto;
+    background: #101216;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.82rem;
+    margin-bottom: 10px;
+  }
+
+  .msg {
+    padding: 7px 10px;
+    border-radius: 10px;
+    max-width: 92%;
+  }
+
+  .msg.ghost {
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    color: #e2e8f0;
+    align-self: flex-start;
+  }
+
+  .msg.user {
+    background: #232732;
+    color: #f8fafc;
+    align-self: flex-end;
+  }
+
+  .prompt-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 0.74rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .chip:hover {
+    border-color: #60a5fa;
+    color: var(--text-primary);
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .chat-input-row input {
+    flex: 1;
+    background: #101216;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 8px 14px;
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    outline: none;
+  }
+
+  .chat-input-row input:focus {
+    border-color: #60a5fa;
+  }
+
+  /* Audio & Casper Controls */
+  .sub-section {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .sub-section:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .control-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.8rem;
+  }
+
+  select {
+    background: #101216;
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    max-width: 230px;
+  }
+
+  .tuner-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #101216;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tuner-note {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    min-width: 48px;
+  }
+
+  .tuner-note.active {
+    color: var(--accent-emerald);
+  }
+
+  .tuner-gauge {
+    flex: 1;
+    margin: 0 14px;
+    height: 8px;
+    background: #1e222d;
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tuner-center-mark {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  .tuner-needle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    border-radius: 999px;
+    background: var(--text-muted);
+    left: calc(50% - 5px);
+    transition: left 0.08s ease, background 0.1s ease;
+  }
+
+  .stem-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .stem-item {
+    background: #101216;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+  }
+
+  .stem-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .stem-mute {
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+
+  .stem-mute.muted {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: #ef4444;
+    color: #fca5a5;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top Header & Telemetry HUD -->
+  <header class="top-hud">
+    <div class="brand-title-block">
+      <h1>
+        <span id="songTitle">A Dorian Melodic Groove</span>
+        <span class="brand-badge">Wicked AI Band</span>
+      </h1>
+      <div class="brand-subtitle" id="songSubtitle">Santana-inspired Dorian lead · 4 bars · Vibrato sustains &amp; whole-step bends</div>
+    </div>
+
+    <div class="hud-pills">
+      <div class="hud-card">
+        <div class="label">Score</div>
+        <div class="value" id="hudScore">0</div>
+      </div>
+      <div class="hud-card">
+        <div class="label">Combo</div>
+        <div class="value" id="hudCombo">0 · 1x</div>
+      </div>
+      <div class="hud-card">
+        <div class="label">Star Power</div>
+        <div class="value" id="hudSpText">50% Ready</div>
+        <div class="sp-bar-wrap"><div class="sp-bar-fill" id="hudSpBar"></div></div>
+      </div>
+      <div class="hud-card">
+        <div class="label">Pitch / Vibrato</div>
+        <div class="value" id="hudPitch">-- · Idle</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Phrase Pre-Visualization Overview -->
+  <section class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Phrase Pre-Visualization Map · Click any bar or gem to scrub</div>
+      <div class="panel-meta" id="playheadMeta">Bar 1 / 4 · Beat 1.0</div>
+    </div>
+    <div class="bar-pills" id="barPills">
+      <button class="bar-pill active" data-bar="0">All Bars</button>
+      <button class="bar-pill" data-bar="1">Bar 1 · Am7</button>
+      <button class="bar-pill" data-bar="2">Bar 2 · D9</button>
+      <button class="bar-pill" data-bar="3">Bar 3 · Am7</button>
+      <button class="bar-pill" data-bar="4">Bar 4 · Bm7-E7</button>
+    </div>
+    <canvas id="previzCanvas"></canvas>
+  </section>
+
+  <!-- Main Perspective Highway + Minimalist Fretboard Radar -->
+  <section class="panel">
+    <canvas id="highwayCanvas"></canvas>
+    <canvas id="fretboardCanvas"></canvas>
+
+    <div class="transport-bar">
+      <div class="transport-buttons">
+        <button class="btn btn-primary" id="btnPlay">▶ Play Groove</button>
+        <button class="btn btn-sp ready" id="btnStarPower">⚡ Star Power (Space)</button>
+        <button class="btn btn-toggle active" id="btnWaitMode">Wait Mode</button>
+        <button class="btn" id="btnDemoHit" title="Simulate hitting current target note if no guitar is plugged in">Simulate Hit</button>
+      </div>
+
+      <div class="tempo-box">
+        <span>Tempo</span>
+        <input type="range" id="tempoSlider" min="50" max="140" value="78" />
+        <span class="tempo-val" id="tempoLabel">78 BPM</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Interactive Studio Grid: Ghost Chat + Casper & Mooer SD10i Audio Engine -->
+  <div class="studio-grid">
+    <!-- Ghost & Casper Conversational Co-Pilot -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Ghost &amp; Casper — Conversational Band Director</div>
+        <div class="panel-meta">Say or type any groove, key, or drill</div>
+      </div>
+
+      <div class="chat-log" id="chatLog">
+        <div class="msg ghost"><strong>Ghost:</strong> Loaded <em>A Dorian Melodic Groove</em> at 78 BPM. Focus on the 3rd-string fret 7 vibrato sustain and the B-string 5→7 slide. Ask me for any key, rhythm, or technique anytime.</div>
+      </div>
+
+      <div class="prompt-chips">
+        <button class="chip" data-prompt="Ghost, play a bass rhythm in G">“Ghost, play a bass rhythm in G”</button>
+        <button class="chip" data-prompt="Single-anchor B Major to Minor pentatonic switch">“B Major/Minor anchor switch”</button>
+        <button class="chip" data-prompt="G Mixolydian triad voice leading across strings 2-3-4">“G Mixolydian triads”</button>
+        <button class="chip" data-prompt="E Lydian bright melodic phrasing with long vibrato">“E Lydian vibrato lead”</button>
+      </div>
+
+      <form class="chat-input-row" id="ghostForm">
+        <input type="text" id="ghostInput" placeholder="e.g. Ghost, give me a funky E9 groove at 92 BPM..." />
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </section>
+
+    <!-- Mooer SD10i / Audio Input Calibration & Casper Stem Mixer -->
+    <section class="panel">
+      <div class="sub-section">
+        <div class="panel-header" style="margin-bottom:4px;">
+          <div class="panel-title">Audio Input &amp; Chromatic Tuner (Mooer SD10i / Mic)</div>
+          <span class="panel-meta" id="audioStatus">Disconnected</span>
+        </div>
+
+        <div class="control-row">
+          <select id="audioDeviceSelect">
+            <option value="">Default / Scan Audio Devices...</option>
+          </select>
+          <div style="display:flex; gap:6px;">
+            <button class="btn" id="btnConnectAudio" style="padding:5px 12px; font-size:0.78rem;">Connect Input</button>
+            <button class="btn" id="btnCalibrateFloor" style="padding:5px 12px; font-size:0.78rem;">Calibrate Silence</button>
+          </div>
+        </div>
+
+        <div class="tuner-strip">
+          <div class="tuner-note" id="tunerNote">--</div>
+          <div class="tuner-gauge">
+            <div class="tuner-center-mark"></div>
+            <div class="tuner-needle" id="tunerNeedle"></div>
+          </div>
+          <div class="panel-meta" id="tunerDetails">0.0 Hz · Gate 12%</div>
+        </div>
+
+        <div class="control-row">
+          <label>Gain: <strong id="gainVal">2.0x</strong>
+            <input type="range" id="gainSlider" min="1" max="5" step="0.5" value="2" style="width:75px; vertical-align:middle;" />
+          </label>
+          <label>Gate: <strong id="gateVal">12%</strong>
+            <input type="range" id="gateSlider" min="2" max="40" step="1" value="12" style="width:75px; vertical-align:middle;" />
+          </label>
+          <label>Clarity: <strong id="clarityVal">0.72</strong>
+            <input type="range" id="claritySlider" min="0.45" max="0.90" step="0.03" value="0.72" style="width:75px; vertical-align:middle;" />
+          </label>
+        </div>
+      </div>
+
+      <div class="sub-section">
+        <div class="panel-header" style="margin-bottom:4px;">
+          <div class="panel-title">Casper Real-Time Stem Isolator</div>
+          <span class="panel-meta">Web Audio Backing Synth</span>
+        </div>
+        <div class="stem-grid">
+          <div class="stem-item">
+            <div class="stem-top"><span>Drums</span><button class="stem-mute" data-stem="drums">Mute</button></div>
+            <input type="range" class="stem-vol" data-stem="drums" min="0" max="100" value="85" />
+          </div>
+          <div class="stem-item">
+            <div class="stem-top"><span>Bass</span><button class="stem-mute" data-stem="bass">Mute</button></div>
+            <input type="range" class="stem-vol" data-stem="bass" min="0" max="100" value="85" />
+          </div>
+          <div class="stem-item">
+            <div class="stem-top"><span>Chords</span><button class="stem-mute" data-stem="chords">Mute</button></div>
+            <input type="range" class="stem-vol" data-stem="chords" min="0" max="100" value="70" />
+          </div>
+          <div class="stem-item">
+            <div class="stem-top"><span>Guide Lead</span><button class="stem-mute" data-stem="lead">Mute</button></div>
+            <input type="range" class="stem-vol" data-stem="lead" min="0" max="100" value="60" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  // String metadata: index 0 = String 6 (Low E2), index 5 = String 1 (High e4)
+  const STRINGS = [
+    { num: 6, label: "E (6)", short: "E", baseMidi: 40, color: "#60a5fa" },
+    { num: 5, label: "A (5)", short: "A", baseMidi: 45, color: "#c084fc" },
+    { num: 4, label: "D (4)", short: "D", baseMidi: 50, color: "#f472b6" },
+    { num: 3, label: "G (3)", short: "G", baseMidi: 55, color: "#facc15" },
+    { num: 2, label: "B (2)", short: "B", baseMidi: 59, color: "#4ade80" },
+    { num: 1, label: "e (1)", short: "e", baseMidi: 64, color: "#38bdf8" }
+  ];
+
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+  // Presets & Dynamic Exercises
+  const PRESETS = {
+    adorian: {
+      title: "A Dorian Melodic Groove",
+      subtitle: "Santana-inspired Dorian lead · 4 bars · Vibrato sustains & whole-step bends",
+      bpm: 78,
+      bars: ["Bar 1 · Am7", "Bar 2 · D9", "Bar 3 · Am7", "Bar 4 · Bm7-E7"],
+      chords: [
+        [45, 52, 57, 60], // Am7
+        [50, 54, 60, 64], // D9
+        [45, 52, 57, 60], // Am7
+        [47, 54, 59, 64]  // Bm7-E7
+      ],
+      bassRoots: [45, 50, 45, 47],
+      scaleContextDots: [
+        { stringIdx: 2, fret: 7 },
+        { stringIdx: 3, fret: 5 }, { stringIdx: 3, fret: 7 },
+        { stringIdx: 4, fret: 5 }, { stringIdx: 4, fret: 7 },
+        { stringIdx: 5, fret: 5 }, { stringIdx: 5, fret: 8 }
+      ],
+      notes: [
+        { id: "n1", beat: 0.25, duration: 1.5, stringIdx: 3, fret: 7, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "n2", beat: 2.0, duration: 1.5, stringIdx: 4, fret: 5, slideToFret: 7, finger: 1, noteType: "slide", vibrato: true, isStarPower: false },
+        { id: "n3", beat: 4.0, duration: 1.2, stringIdx: 4, fret: 7, finger: 3, noteType: "strum", vibrato: false, isStarPower: true },
+        { id: "n4", beat: 5.5, duration: 2.2, stringIdx: 5, fret: 8, finger: 4, noteType: "vibrato", vibrato: true, isStarPower: true },
+        { id: "n5", beat: 8.25, duration: 1.5, stringIdx: 4, fret: 7, finger: 3, noteType: "vibrato", vibrato: false, isStarPower: false },
+        { id: "n6", beat: 10.0, duration: 1.75, stringIdx: 4, fret: 5, finger: 1, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "n7", beat: 12.25, duration: 1.5, stringIdx: 3, fret: 7, finger: 3, noteType: "strum", vibrato: false, isStarPower: false },
+        { id: "n8", beat: 14.0, duration: 1.8, stringIdx: 5, fret: 5, finger: 1, noteType: "vibrato", vibrato: true, isStarPower: true }
+      ]
+    },
+    gbass: {
+      title: "G Mixolydian Pocket & Bass Groove",
+      subtitle: "Ghost Live Bass Rhythm in G · 4 bars · Syncopated root-fifth-octave lock",
+      bpm: 88,
+      bars: ["Bar 1 · G7", "Bar 2 · C9", "Bar 3 · G7", "Bar 4 · D7-C7"],
+      chords: [
+        [43, 50, 55, 59],
+        [48, 52, 58, 62],
+        [43, 50, 55, 59],
+        [50, 54, 60, 62]
+      ],
+      bassRoots: [43, 48, 43, 50],
+      scaleContextDots: [
+        { stringIdx: 0, fret: 3 }, { stringIdx: 0, fret: 5 },
+        { stringIdx: 1, fret: 3 }, { stringIdx: 1, fret: 5 },
+        { stringIdx: 2, fret: 3 }, { stringIdx: 2, fret: 5 },
+        { stringIdx: 3, fret: 4 }, { stringIdx: 3, fret: 5 }
+      ],
+      notes: [
+        { id: "g1", beat: 0.25, duration: 1.2, stringIdx: 0, fret: 3, finger: 1, noteType: "strum", vibrato: false, isStarPower: false },
+        { id: "g2", beat: 1.75, duration: 1.5, stringIdx: 2, fret: 5, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "g3", beat: 4.0, duration: 1.5, stringIdx: 1, fret: 3, slideToFret: 5, finger: 1, noteType: "slide", vibrato: false, isStarPower: true },
+        { id: "g4", beat: 6.0, duration: 1.75, stringIdx: 3, fret: 5, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: true },
+        { id: "g5", beat: 8.25, duration: 1.5, stringIdx: 2, fret: 5, finger: 3, noteType: "strum", vibrato: false, isStarPower: false },
+        { id: "g6", beat: 10.0, duration: 1.5, stringIdx: 3, fret: 4, finger: 2, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "g7", beat: 12.25, duration: 1.5, stringIdx: 1, fret: 5, finger: 3, noteType: "strum", vibrato: false, isStarPower: true },
+        { id: "g8", beat: 14.0, duration: 1.8, stringIdx: 0, fret: 3, finger: 1, noteType: "vibrato", vibrato: true, isStarPower: true }
+      ]
+    },
+    banchor: {
+      title: "B Single-Anchor Major ↔ Minor Switch",
+      subtitle: "Lesson ML121 Concept · Index-to-Ring finger swap off B anchor",
+      bpm: 74,
+      bars: ["Bar 1 · B Maj Pent", "Bar 2 · B Maj Slide", "Bar 3 · B Min Switch", "Bar 4 · B Blues Turn"],
+      chords: [
+        [47, 54, 59, 63],
+        [47, 54, 59, 63],
+        [47, 54, 59, 62],
+        [52, 56, 59, 62]
+      ],
+      bassRoots: [47, 47, 47, 52],
+      scaleContextDots: [
+        { stringIdx: 0, fret: 7 }, { stringIdx: 0, fret: 9 },
+        { stringIdx: 1, fret: 7 }, { stringIdx: 1, fret: 9 },
+        { stringIdx: 2, fret: 7 }, { stringIdx: 2, fret: 9 },
+        { stringIdx: 3, fret: 7 }, { stringIdx: 3, fret: 9 }
+      ],
+      notes: [
+        { id: "b1", beat: 0.25, duration: 1.2, stringIdx: 0, fret: 7, finger: 1, noteType: "strum", vibrato: false, isStarPower: false },
+        { id: "b2", beat: 1.75, duration: 1.75, stringIdx: 0, fret: 9, slideToFret: 11, finger: 3, noteType: "slide", vibrato: true, isStarPower: false },
+        { id: "b3", beat: 4.0, duration: 1.5, stringIdx: 2, fret: 9, finger: 1, noteType: "vibrato", vibrato: true, isStarPower: true },
+        { id: "b4", beat: 6.0, duration: 1.75, stringIdx: 3, fret: 11, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: true },
+        { id: "b5", beat: 8.25, duration: 1.2, stringIdx: 2, fret: 9, finger: 3, noteType: "strum", vibrato: false, isStarPower: false },
+        { id: "b6", beat: 9.75, duration: 1.75, stringIdx: 3, fret: 7, slideToFret: 9, finger: 1, noteType: "slide", vibrato: true, isStarPower: false },
+        { id: "b7", beat: 12.25, duration: 1.5, stringIdx: 4, fret: 10, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: true },
+        { id: "b8", beat: 14.0, duration: 1.8, stringIdx: 2, fret: 9, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: true }
+      ]
+    },
+    elydian: {
+      title: "E Lydian Bright Melodic Lead",
+      subtitle: "Raised #4 (A#) shimmer over E major pedal · 4 bars · Singing sustain",
+      bpm: 76,
+      bars: ["Bar 1 · Emaj7", "Bar 2 · F#/E", "Bar 3 · Emaj7#11", "Bar 4 · D#m7-B"],
+      chords: [
+        [40, 47, 52, 56],
+        [40, 49, 54, 58],
+        [40, 47, 52, 58],
+        [47, 54, 59, 63]
+      ],
+      bassRoots: [40, 40, 40, 47],
+      scaleContextDots: [
+        { stringIdx: 3, fret: 8 }, { stringIdx: 3, fret: 9 }, { stringIdx: 3, fret: 11 },
+        { stringIdx: 4, fret: 9 }, { stringIdx: 4, fret: 11 }, { stringIdx: 4, fret: 12 },
+        { stringIdx: 5, fret: 9 }, { stringIdx: 5, fret: 11 }, { stringIdx: 5, fret: 12 }
+      ],
+      notes: [
+        { id: "e1", beat: 0.25, duration: 1.75, stringIdx: 3, fret: 9, finger: 1, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "e2", beat: 2.25, duration: 1.5, stringIdx: 3, fret: 11, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "e3", beat: 4.0, duration: 1.75, stringIdx: 4, fret: 11, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: true },
+        { id: "e4", beat: 6.0, duration: 1.75, stringIdx: 4, fret: 12, finger: 4, noteType: "vibrato", vibrato: true, isStarPower: true },
+        { id: "e5", beat: 8.25, duration: 1.5, stringIdx: 5, fret: 11, finger: 3, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "e6", beat: 10.0, duration: 1.75, stringIdx: 5, fret: 12, finger: 4, noteType: "vibrato", vibrato: true, isStarPower: false },
+        { id: "e7", beat: 12.25, duration: 1.5, stringIdx: 4, fret: 11, slideToFret: 9, finger: 3, noteType: "slide", vibrato: false, isStarPower: true },
+        { id: "e8", beat: 14.0, duration: 1.8, stringIdx: 3, fret: 9, finger: 1, noteType: "vibrato", vibrato: true, isStarPower: true }
+      ]
+    }
+  };
+
+  // App State
+  let currentExercise = JSON.parse(JSON.stringify(PRESETS.adorian));
+  let isPlaying = false;
+  let waitMode = true;
+  let starPowerPct = 50;
+  let starPowerActive = false;
+  let score = 0;
+  let streak = 0;
+  let multiplier = 1;
+  let currentBeat = 0.25;
+  let selectedBarFilter = 0; // 0 = All Bars, 1..4 = loop single bar
+  let lastFrameTime = performance.now();
+  let lastSynthStep = -1;
+
+  // Audio & DSP Pitch Detection State
+  let audioCtx = null;
+  let analyser = null;
+  let gainNode = null;
+  let micStream = null;
+  let timeDomainBuf = null;
+  let isAudioConnected = false;
+  let inputGain = 2.0;
+  let noiseGatePct = 12;
+  let clarityThreshold = 0.72;
+
+  let detectedMidi = null;
+  let detectedNoteLabel = "--";
+  let detectedHz = 0;
+  let detectedCents = 0;
+  let lastValidPitchTime = 0;
+  let recentCentsHistory = [];
+  let liveVibratoCents = 0;
+
+  // Stem Volumes & Mute State
+  const stems = {
+    drums: { vol: 0.85, muted: false },
+    bass: { vol: 0.85, muted: false },
+    chords: { vol: 0.70, muted: false },
+    lead: { vol: 0.60, muted: false }
+  };
+
+  // DOM Elements
+  const previzCanvas = document.getElementById("previzCanvas");
+  const highwayCanvas = document.getElementById("highwayCanvas");
+  const fretboardCanvas = document.getElementById("fretboardCanvas");
+  const pCtx = previzCanvas.getContext("2d");
+  const hCtx = highwayCanvas.getContext("2d");
+  const fCtx = fretboardCanvas.getContext("2d");
+
+  const hudScore = document.getElementById("hudScore");
+  const hudCombo = document.getElementById("hudCombo");
+  const hudSpText = document.getElementById("hudSpText");
+  const hudSpBar = document.getElementById("hudSpBar");
+  const hudPitch = document.getElementById("hudPitch");
+  const playheadMeta = document.getElementById("playheadMeta");
+
+  const btnPlay = document.getElementById("btnPlay");
+  const btnStarPower = document.getElementById("btnStarPower");
+  const btnWaitMode = document.getElementById("btnWaitMode");
+  const btnDemoHit = document.getElementById("btnDemoHit");
+  const tempoSlider = document.getElementById("tempoSlider");
+  const tempoLabel = document.getElementById("tempoLabel");
+
+  // Helper: MIDI <-> Frequency / Name
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function freqToMidiData(freq) {
+    const midiFloat = 69 + 12 * Math.log2(freq / 440);
+    const midi = Math.round(midiFloat);
+    const cents = Math.round((midiFloat - midi) * 100);
+    const name = NOTE_NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+    return { midi, cents, name };
+  }
+
+  function getNoteMidi(note) {
+    return STRINGS[note.stringIdx].baseMidi + note.fret;
+  }
+
+  function getActiveNote() {
+    let best = null;
+    let bestDist = Infinity;
+    for (const n of currentExercise.notes) {
+      if (n.hit) continue;
+      const dist = Math.abs(n.beat - currentBeat);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = n;
+      }
+    }
+    return best;
+  }
+
+  // Resize Canvases for Crisp Retina Rendering
+  function resizeCanvases() {
+    [previzCanvas, highwayCanvas, fretboardCanvas].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      c.width = Math.max(1, Math.floor(rect.width * dpr));
+      c.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = c.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+  window.addEventListener("resize", resizeCanvases);
+  resizeCanvases();
+
+  // Enumerate Audio Input Devices (Mooer SD10i / PipeWire / Mic)
+  async function populateAudioDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devices.filter((d) => d.kind === "audioinput");
+      const sel = document.getElementById("audioDeviceSelect");
+      const prev = sel.value;
+      sel.innerHTML = "";
+      if (inputs.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No Audio Inputs Found";
+        sel.appendChild(opt);
+        return;
+      }
+      inputs.forEach((dev, idx) => {
+        const opt = document.createElement("option");
+        opt.value = dev.deviceId;
+        opt.textContent = dev.label || `Audio Input ${idx + 1}`;
+        if ((dev.label || "").toLowerCase().includes("mooer")) {
+          opt.selected = true;
+        }
+        sel.appendChild(opt);
+      });
+      if (prev && [...sel.options].some((o) => o.value === prev)) {
+        sel.value = prev;
+      }
+    } catch (err) {
+      console.warn("Device enumeration error:", err);
+    }
+  }
+  populateAudioDevices();
+
+  // Connect Audio Input with Raw Guitar Constraints
+  async function connectAudioInput() {
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+      }
+
+      const selectedId = document.getElementById("audioDeviceSelect").value;
+      const constraints = {
+        audio: {
+          ...(selectedId ? { deviceId: { exact: selectedId } } : {}),
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      };
+
+      micStream = await navigator.mediaDevices.getUserMedia(constraints);
+      await populateAudioDevices();
+
+      const source = audioCtx.createMediaStreamSource(micStream);
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = inputGain;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      timeDomainBuf = new Float32Array(analyser.fftSize);
+
+      source.connect(gainNode);
+      gainNode.connect(analyser);
+
+      isAudioConnected = true;
+      document.getElementById("audioStatus").textContent = "Connected · Live";
+      document.getElementById("audioStatus").style.color = "#10b981";
+    } catch (err) {
+      document.getElementById("audioStatus").textContent = "Permission / Device Error";
+      document.getElementById("audioStatus").style.color = "#ef4444";
+      console.error(err);
+    }
+  }
+
+  // Normalized Autocorrelation Pitch & Clarity Detector (70 Hz - 950 Hz + Silence Reset)
+  function analyzePitchFrame(nowMs) {
+    const tunerNoteEl = document.getElementById("tunerNote");
+    const tunerNeedleEl = document.getElementById("tunerNeedle");
+    const tunerDetailsEl = document.getElementById("tunerDetails");
+
+    if (!isAudioConnected || !analyser || !timeDomainBuf) {
+      return;
+    }
+
+    analyser.getFloatTimeDomainData(timeDomainBuf);
+    const n = timeDomainBuf.length;
+    let sumSq = 0;
+    for (let i = 0; i < n; i++) {
+      sumSq += timeDomainBuf[i] * timeDomainBuf[i];
+    }
+    const rms = Math.sqrt(sumSq / n);
+    const rmsPct = Math.min(100, rms * 220);
+
+    let foundValid = false;
+    if (rmsPct >= noiseGatePct) {
+      const sampleRate = audioCtx.sampleRate;
+      const minLag = Math.floor(sampleRate / 950); // 950 Hz upper guitar bound
+      const maxLag = Math.min(Math.floor(n / 2), Math.floor(sampleRate / 70)); // 70 Hz lower guitar bound
+
+      let bestLag = -1;
+      let bestCorr = 0;
+
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let num = 0;
+        let denom1 = 0;
+        let denom2 = 0;
+        for (let i = 0; i < n - lag; i += 2) {
+          const a = timeDomainBuf[i];
+          const b = timeDomainBuf[i + lag];
+          num += a * b;
+          denom1 += a * a;
+          denom2 += b * b;
+        }
+        const denom = Math.sqrt(denom1 * denom2);
+        const corr = denom > 1e-6 ? num / denom : 0;
+        if (corr > bestCorr) {
+          bestCorr = corr;
+          bestLag = lag;
+        }
+      }
+
+      if (bestLag > 0 && bestCorr >= clarityThreshold) {
+        const freq = sampleRate / bestLag;
+        if (freq >= 70 && freq <= 950) {
+          const info = freqToMidiData(freq);
+          detectedMidi = info.midi;
+          detectedNoteLabel = info.name;
+          detectedHz = freq;
+          detectedCents = info.cents;
+          lastValidPitchTime = nowMs;
+          foundValid = true;
+
+          // Track cents modulation for live vibrato detection
+          recentCentsHistory.push(info.cents);
+          if (recentCentsHistory.length > 14) recentCentsHistory.shift();
+          if (recentCentsHistory.length >= 4) {
+            const minC = Math.min(...recentCentsHistory);
+            const maxC = Math.max(...recentCentsHistory);
+            liveVibratoCents = Math.round((maxC - minC) / 2);
+          }
+
+          tunerNoteEl.textContent = info.name;
+          tunerNoteEl.classList.add("active");
+          const clampedCents = Math.max(-50, Math.min(50, info.cents));
+          tunerNeedleEl.style.left = `calc(${50 + clampedCents}% - 5px)`;
+          tunerNeedleEl.style.background = Math.abs(info.cents) <= 6 ? "#10b981" : "#facc15";
+          tunerDetailsEl.textContent = `${freq.toFixed(1)} Hz · ${info.cents >= 0 ? "+" : ""}${info.cents}c`;
+          hudPitch.textContent = `${info.name} · ${info.cents >= 0 ? "+" : ""}${info.cents}c`;
+        }
+      }
+    }
+
+    // 250ms Silence Auto-Reset prevents idle C#6 lock
+    if (!foundValid && nowMs - lastValidPitchTime > 250) {
+      detectedMidi = null;
+      detectedNoteLabel = "--";
+      detectedHz = 0;
+      detectedCents = 0;
+      recentCentsHistory = [];
+      liveVibratoCents = 0;
+
+      tunerNoteEl.textContent = "--";
+      tunerNoteEl.classList.remove("active");
+      tunerNeedleEl.style.left = "calc(50% - 5px)";
+      tunerNeedleEl.style.background = "#64748b";
+      tunerDetailsEl.textContent = `0.0 Hz · Gate ${noiseGatePct}%`;
+      hudPitch.textContent = "-- · Idle";
+    }
+  }
+
+  // Calibrate 1-Second Silence Noise Floor
+  document.getElementById("btnCalibrateFloor").addEventListener("click", () => {
+    if (!isAudioConnected || !analyser || !timeDomainBuf) {
+      appendChat("ghost", "Connect your Mooer SD10i or microphone first, mute your strings, and click Calibrate Silence.");
+      return;
+    }
+    const btn = document.getElementById("btnCalibrateFloor");
+    btn.textContent = "Sampling...";
+    let maxRmsPct = 0;
+    const start = performance.now();
+    const sampleInterval = setInterval(() => {
+      analyser.getFloatTimeDomainData(timeDomainBuf);
+      let s = 0;
+      for (let i = 0; i < timeDomainBuf.length; i++) s += timeDomainBuf[i] * timeDomainBuf[i];
+      const pct = Math.sqrt(s / timeDomainBuf.length) * 220;
+      if (pct > maxRmsPct) maxRmsPct = pct;
+      if (performance.now() - start >= 900) {
+        clearInterval(sampleInterval);
+        noiseGatePct = Math.min(38, Math.max(4, Math.ceil(maxRmsPct + 3)));
+        document.getElementById("gateSlider").value = noiseGatePct;
+        document.getElementById("gateVal").textContent = `${noiseGatePct}%`;
+        btn.textContent = "Calibrate Silence";
+        appendChat("ghost", `Casper calibrated idle noise floor at ${maxRmsPct.toFixed(1)}% and set Noise Gate to ${noiseGatePct}%.`);
+      }
+    }, 50);
+  });
+
+  // Web Audio Backing Track Synth (Drums, Bass, Chords, Guide)
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function triggerSynthStep(stepEighth) {
+    ensureAudioCtx();
+    const now = audioCtx.currentTime;
+    const barIdx = Math.floor(stepEighth / 8) % 4;
+    const sub = stepEighth % 8;
+
+    // Drums
+    if (!stems.drums.muted && stems.drums.vol > 0) {
+      const vol = stems.drums.vol * 0.28;
+      if (sub === 0 || sub === 4 || sub === 5) {
+        // Kick
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+      if (sub === 2 || sub === 6) {
+        // Snare noise burst
+        const bufferSize = audioCtx.sampleRate * 0.09;
+        const noiseBuf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(vol * 0.65, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        noise.connect(g);
+        g.connect(audioCtx.destination);
+        noise.start(now);
+      }
+    }
+
+    // Bass
+    if (!stems.bass.muted && stems.bass.vol > 0 && (sub === 0 || sub === 3 || sub === 4 || sub === 6)) {
+      const root = currentExercise.bassRoots[barIdx];
+      const midi = sub === 6 ? root + 7 : root;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(midiToFreq(midi - 12), now);
+      g.gain.setValueAtTime(stems.bass.vol * 0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+
+    // Chords
+    if (!stems.chords.muted && stems.chords.vol > 0 && (sub === 0 || sub === 4)) {
+      const chord = currentExercise.chords[barIdx];
+      chord.forEach((m) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(midiToFreq(m), now);
+        g.gain.setValueAtTime(stems.chords.vol * 0.045, now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      });
+    }
+  }
+
+  function playGuideNote(midi, durSec = 0.35) {
+    if (stems.lead.muted || stems.lead.vol <= 0) return;
+    ensureAudioCtx();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(midiToFreq(midi), now);
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1400, now);
+
+    g.gain.setValueAtTime(stems.lead.vol * 0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + durSec + 0.02);
+  }
+
+  // Register Note Hit & Update Combo / Star Power
+  function registerHit(note) {
+    if (note.hit) return;
+    note.hit = true;
+    note.hitTime = performance.now();
+
+    streak += 1;
+    const baseMult = streak >= 15 ? 4 : streak >= 10 ? 3 : streak >= 5 ? 2 : 1;
+    multiplier = starPowerActive ? baseMult * 2 : baseMult;
+    score += 100 * multiplier;
+
+    if (note.isStarPower && !starPowerActive) {
+      starPowerPct = Math.min(100, starPowerPct + 25);
+    }
+
+    playGuideNote(getNoteMidi(note), 0.32);
+    updateHud();
+  }
+
+  function updateHud() {
+    hudScore.textContent = score.toLocaleString();
+    hudCombo.textContent = `${streak} · ${multiplier}x`;
+    hudSpBar.style.width = `${starPowerPct}%`;
+    hudSpBar.style.background = starPowerActive ? "#22d3ee" : "#10b981";
+    hudSpText.textContent = starPowerActive
+      ? "ACTIVE 2X!"
+      : starPowerPct >= 50
+      ? `${Math.round(starPowerPct)}% Ready`
+      : `${Math.round(starPowerPct)}%`;
+
+    if (starPowerActive) {
+      btnStarPower.classList.add("active");
+      btnStarPower.classList.remove("ready");
+    } else if (starPowerPct >= 50) {
+      btnStarPower.classList.add("ready");
+      btnStarPower.classList.remove("active");
+    } else {
+      btnStarPower.classList.remove("ready", "active");
+    }
+  }
+
+  // Render 1: Phrase Pre-Visualization Overview Map
+  function renderPreViz(nowMs) {
+    const w = previzCanvas.clientWidth;
+    const h = previzCanvas.clientHeight;
+    pCtx.clearRect(0, 0, w, h);
+
+    const totalBeats = 16;
+    const padX = 18;
+    const usableW = w - padX * 2;
+
+    // Bar shading & dividers
+    for (let b = 0; b < 4; b++) {
+      const x0 = padX + (b / 4) * usableW;
+      const bw = usableW / 4;
+      if (selectedBarFilter === b + 1 || (selectedBarFilter === 0 && Math.floor(currentBeat / 4) === b)) {
+        pCtx.fillStyle = "rgba(255, 255, 255, 0.04)";
+        pCtx.fillRect(x0, 0, bw, h);
+      }
+
+      if (b > 0) {
+        pCtx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+        pCtx.lineWidth = 1;
+        pCtx.beginPath();
+        pCtx.moveTo(x0, 0);
+        pCtx.lineTo(x0, h);
+        pCtx.stroke();
+      }
+
+      pCtx.fillStyle = "#94a3b8";
+      pCtx.font = "500 11px Inter, sans-serif";
+      pCtx.fillText(currentExercise.bars[b], x0 + 8, 16);
+    }
+
+    // Subtle horizontal string pitch tracks
+    for (let s = 0; s < 6; s++) {
+      const y = 30 + ((5 - s) / 5) * (h - 44);
+      pCtx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+      pCtx.beginPath();
+      pCtx.moveTo(padX, y);
+      pCtx.lineTo(w - padX, y);
+      pCtx.stroke();
+    }
+
+    // Render Note Gems & Wavy Vibrato Sustain Tails
+    for (const n of currentExercise.notes) {
+      const sInfo = STRINGS[n.stringIdx];
+      const xStart = padX + (n.beat / totalBeats) * usableW;
+      const xEnd = padX + ((n.beat + n.duration) / totalBeats) * usableW;
+      const y = 30 + ((5 - n.stringIdx) / 5) * (h - 44);
+      const color = n.isStarPower ? "#22d3ee" : n.vibrato ? "#a3e635" : sInfo.color;
+
+      pCtx.strokeStyle = color;
+      pCtx.lineWidth = 3;
+      pCtx.beginPath();
+      if (n.vibrato) {
+        const steps = Math.max(12, Math.floor((xEnd - xStart) / 4));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const px = xStart + t * (xEnd - xStart);
+          const py = y + Math.sin(t * Math.PI * 6 + nowMs * 0.008) * 3;
+          if (i === 0) pCtx.moveTo(px, py);
+          else pCtx.lineTo(px, py);
+        }
+      } else {
+        pCtx.moveTo(xStart, y);
+        pCtx.lineTo(xEnd, y);
+      }
+      pCtx.stroke();
+
+      // Start & End Nodes
+      pCtx.fillStyle = color;
+      pCtx.beginPath();
+      pCtx.arc(xStart, y, 4.2, 0, Math.PI * 2);
+      pCtx.fill();
+
+      pCtx.beginPath();
+      pCtx.arc(xEnd, y, 3.2, 0, Math.PI * 2);
+      pCtx.fill();
+    }
+
+    // White Vertical Playhead Cursor
+    const playheadX = padX + (currentBeat / totalBeats) * usableW;
+    pCtx.strokeStyle = "#ffffff";
+    pCtx.lineWidth = 2;
+    pCtx.beginPath();
+    pCtx.moveTo(playheadX, 6);
+    pCtx.lineTo(playheadX, h - 6);
+    pCtx.stroke();
+  }
+
+  // Render 2: Perspective Highway (Clean Open Trapezoid + Oval Ring Receptors)
+  function renderHighway(nowMs) {
+    const w = highwayCanvas.clientWidth;
+    const h = highwayCanvas.clientHeight;
+    hCtx.clearRect(0, 0, w, h);
+
+    const topY = 26;
+    const hitY = h - 42;
+    const topHalfW = Math.min(w * 0.28, 250);
+    const botHalfW = Math.min(w * 0.44, 430);
+    const cx = w / 2;
+
+    // Perspective Trapezoid Deck
+    hCtx.fillStyle = starPowerActive ? "rgba(34, 211, 238, 0.06)" : "#13151a";
+    hCtx.beginPath();
+    hCtx.moveTo(cx - topHalfW, topY);
+    hCtx.lineTo(cx + topHalfW, topY);
+    hCtx.lineTo(cx + botHalfW, hitY + 12);
+    hCtx.lineTo(cx - botHalfW, hitY + 12);
+    hCtx.closePath();
+    hCtx.fill();
+
+    // Horizontal Beat / Measure Grid Lines (No vertical string divider clutter)
+    const lookAheadBeats = 4.5;
+    const startMeasure = Math.floor(currentBeat);
+    for (let b = startMeasure; b <= startMeasure + 5; b++) {
+      const rel = (b - currentBeat) / lookAheadBeats;
+      if (rel < 0 || rel > 1) continue;
+      const persp = 1 - rel; // 1 at hitY, 0 at topY
+      const y = topY + persp * (hitY - topY);
+      const halfW = topHalfW + persp * (botHalfW - topHalfW);
+      const isBarLine = b % 4 === 0;
+
+      hCtx.strokeStyle = isBarLine ? "rgba(255, 255, 255, 0.38)" : "rgba(255, 255, 255, 0.08)";
+      hCtx.lineWidth = isBarLine ? 1.5 : 1;
+      hCtx.beginPath();
+      hCtx.moveTo(cx - halfW, y);
+      hCtx.lineTo(cx + halfW, y);
+      hCtx.stroke();
+
+      if (isBarLine) {
+        hCtx.fillStyle = "#94a3b8";
+        hCtx.font = "600 11px Inter, sans-serif";
+        hCtx.fillText(`M${(b / 4) + 1}`, cx - halfW - 24, y + 4);
+      }
+    }
+
+    // Helper: Get X position for string index (0..5) at perspective depth (0..1)
+    function laneX(stringIdx, persp) {
+      const halfW = (topHalfW + persp * (botHalfW - topHalfW)) * 0.84;
+      const norm = (stringIdx / 5) * 2 - 1; // -1 to +1
+      return cx + norm * halfW;
+    }
+
+    // Bottom Oval Ring Receptors + String Labels E (6) .. e (1)
+    STRINGS.forEach((s, idx) => {
+      const rx = laneX(idx, 1);
+      const color = starPowerActive ? "#22d3ee" : s.color;
+
+      hCtx.strokeStyle = color;
+      hCtx.lineWidth = 2.6;
+      hCtx.beginPath();
+      hCtx.ellipse(rx, hitY, 18, 8.5, 0, 0, Math.PI * 2);
+      hCtx.stroke();
+
+      hCtx.fillStyle = "#94a3b8";
+      hCtx.font = "600 12px Inter, monospace";
+      hCtx.textAlign = "center";
+      hCtx.fillText(s.label, rx, hitY + 25);
+    });
+    hCtx.textAlign = "left";
+
+    // Render Scrolling Note Gems, Wavy Vibrato Tails, and Slide Rails
+    for (const n of currentExercise.notes) {
+      const relStart = (n.beat - currentBeat) / lookAheadBeats;
+      const relEnd = (n.beat + n.duration - currentBeat) / lookAheadBeats;
+      if (relEnd < -0.05 || relStart > 1.05) continue;
+
+      const clampedStart = Math.max(0, Math.min(1, relStart));
+      const clampedEnd = Math.max(0, Math.min(1, relEnd));
+      const perspStart = 1 - clampedStart;
+      const perspEnd = 1 - clampedEnd;
+
+      const yStart = topY + perspStart * (hitY - topY);
+      const yEnd = topY + perspEnd * (hitY - topY);
+      const xStart = laneX(n.stringIdx, perspStart);
+      const xEnd = laneX(n.stringIdx, perspEnd);
+
+      const sInfo = STRINGS[n.stringIdx];
+      const color = starPowerActive ? "#22d3ee" : n.isStarPower ? "#38bdf8" : sInfo.color;
+
+      // Sustain / Vibrato / Slide Tail
+      if (n.duration > 0.4 && yStart > yEnd + 4) {
+        hCtx.strokeStyle = color;
+        hCtx.lineWidth = 4.5;
+        hCtx.lineCap = "round";
+        hCtx.beginPath();
+
+        if (n.vibrato) {
+          const segs = 22;
+          const extraWobble = liveVibratoCents > 6 && Math.abs(n.beat - currentBeat) < 1.5 ? 5 : 0;
+          for (let i = 0; i <= segs; i++) {
+            const t = i / segs;
+            const py = yStart + t * (yEnd - yStart);
+            const px = xStart + Math.sin(t * Math.PI * 5 + nowMs * 0.01) * (5 + extraWobble) * (0.5 + 0.5 * perspStart);
+            if (i === 0) hCtx.moveTo(px, py);
+            else hCtx.lineTo(px, py);
+          }
+        } else {
+          hCtx.moveTo(xStart, yStart);
+          hCtx.lineTo(xEnd, yEnd);
+        }
+        hCtx.stroke();
+      }
+
+      // Note Gem Oval Badge
+      const radiusX = 14 + perspStart * 5;
+      const radiusY = 6.5 + perspStart * 2.5;
+
+      hCtx.fillStyle = n.hit ? "#10b981" : "#13151a";
+      hCtx.strokeStyle = n.hit ? "#34d399" : color;
+      hCtx.lineWidth = 2.8;
+      hCtx.beginPath();
+      hCtx.ellipse(xStart, yStart, radiusX, radiusY, 0, 0, Math.PI * 2);
+      hCtx.fill();
+      hCtx.stroke();
+
+      // Fret / Slide Label Inside Gem
+      hCtx.fillStyle = "#ffffff";
+      hCtx.font = `700 ${Math.round(11 + perspStart * 2)}px Inter, sans-serif`;
+      hCtx.textAlign = "center";
+      hCtx.textBaseline = "middle";
+      const gemText = n.noteType === "slide" && n.slideToFret ? `${n.fret}/` : `${n.fret}`;
+      hCtx.fillText(gemText, xStart, yStart);
+    }
+    hCtx.textAlign = "left";
+    hCtx.textBaseline = "alphabetic";
+  }
+
+  // Render 3: Minimalist Fretboard Radar (Ghosted Scale Box + Glowing Finger/Fret Badge)
+  function renderFretboard() {
+    const w = fretboardCanvas.clientWidth;
+    const h = fretboardCanvas.clientHeight;
+    fCtx.clearRect(0, 0, w, h);
+
+    const leftPad = 42;
+    const rightPad = 24;
+    const topPad = 14;
+    const botPad = 26;
+    const boardW = w - leftPad - rightPad;
+    const boardH = h - topPad - botPad;
+    const totalFrets = 16;
+
+    // Left String Labels e, B, G, D, A, E (Top = String 1 High e, Bottom = String 6 Low E)
+    const visualStrings = [
+      { label: "e", stringIdx: 5 },
+      { label: "B", stringIdx: 4 },
+      { label: "G", stringIdx: 3 },
+      { label: "D", stringIdx: 2 },
+      { label: "A", stringIdx: 1 },
+      { label: "E", stringIdx: 0 }
+    ];
+
+    visualStrings.forEach((vs, rowIdx) => {
+      const y = topPad + (rowIdx / 5) * boardH;
+      fCtx.fillStyle = "#94a3b8";
+      fCtx.font = "600 11px Inter, monospace";
+      fCtx.textAlign = "center";
+      fCtx.fillText(vs.label, 20, y + 4);
+
+      fCtx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      fCtx.lineWidth = 1;
+      fCtx.beginPath();
+      fCtx.moveTo(leftPad, y);
+      fCtx.lineTo(leftPad + boardW, y);
+      fCtx.stroke();
+    });
+
+    // Fret Wires & Fret Numbers (3, 5, 7, 9, 12, 15)
+    const markedFrets = new Set([3, 5, 7, 9, 12, 15]);
+    for (let f = 0; f <= totalFrets; f++) {
+      const x = leftPad + (f / totalFrets) * boardW;
+      fCtx.strokeStyle = f === 0 ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.1)";
+      fCtx.lineWidth = f === 0 ? 2.5 : 1;
+      fCtx.beginPath();
+      fCtx.moveTo(x, topPad);
+      fCtx.lineTo(x, topPad + boardH);
+      fCtx.stroke();
+
+      if (markedFrets.has(f)) {
+        const fretCenterX = leftPad + ((f - 0.5) / totalFrets) * boardW;
+        fCtx.fillStyle = "#94a3b8";
+        fCtx.font = "600 11px Inter, sans-serif";
+        fCtx.textAlign = "center";
+        fCtx.fillText(`${f}`, fretCenterX, h - 7);
+      }
+    }
+
+    // Ghosted Scale-Box Context Dots
+    for (const dot of currentExercise.scaleContextDots) {
+      const rowIdx = 5 - dot.stringIdx;
+      const y = topPad + (rowIdx / 5) * boardH;
+      const x = leftPad + ((dot.fret - 0.5) / totalFrets) * boardW;
+      fCtx.fillStyle = "rgba(125, 165, 205, 0.45)";
+      fCtx.beginPath();
+      fCtx.arc(x, y, 5.2, 0, Math.PI * 2);
+      fCtx.fill();
+    }
+
+    // Glowing Target Note Badge (Shows Fret Number)
+    const activeNote = getActiveNote();
+    if (activeNote) {
+      const rowIdx = 5 - activeNote.stringIdx;
+      const y = topPad + (rowIdx / 5) * boardH;
+      const x = leftPad + ((activeNote.fret - 0.5) / totalFrets) * boardW;
+      const color = activeNote.isStarPower ? "#22d3ee" : STRINGS[activeNote.stringIdx].color;
+
+      fCtx.save();
+      fCtx.shadowColor = color;
+      fCtx.shadowBlur = 12;
+      fCtx.fillStyle = color;
+      fCtx.beginPath();
+      fCtx.arc(x, y, 9.5, 0, Math.PI * 2);
+      fCtx.fill();
+
+      fCtx.strokeStyle = "#ffffff";
+      fCtx.lineWidth = 1.6;
+      fCtx.stroke();
+      fCtx.restore();
+
+      fCtx.fillStyle = "#0c0d10";
+      fCtx.font = "800 11px Inter, sans-serif";
+      fCtx.textAlign = "center";
+      fCtx.textBaseline = "middle";
+      fCtx.fillText(`${activeNote.fret}`, x, y);
+    }
+
+    fCtx.textAlign = "left";
+    fCtx.textBaseline = "alphabetic";
+  }
+
+  // Main Animation & Audio Loop
+  function mainLoop(nowMs) {
+    const dtSec = Math.min(0.1, (nowMs - lastFrameTime) / 1000);
+    lastFrameTime = nowMs;
+
+    analyzePitchFrame(nowMs);
+
+    const activeNote = getActiveNote();
+
+    // Auto-detect hit if real guitar matches target note MIDI within hit window
+    if (detectedMidi !== null && activeNote && !activeNote.hit) {
+      const targetMidi = getNoteMidi(activeNote);
+      const beatDiff = Math.abs(activeNote.beat - currentBeat);
+      if (detectedMidi === targetMidi && beatDiff <= 0.45) {
+        registerHit(activeNote);
+      }
+    }
+
+    if (isPlaying) {
+      const beatsPerSec = currentExercise.bpm / 60;
+      let nextBeat = currentBeat + beatsPerSec * dtSec;
+
+      // Wait Mode pauses at unhit target note until played
+      if (waitMode && activeNote && !activeNote.hit && currentBeat <= activeNote.beat && nextBeat >= activeNote.beat) {
+        nextBeat = activeNote.beat;
+      } else {
+        currentBeat = nextBeat;
+      }
+
+      // Loop boundaries
+      const minBeat = selectedBarFilter === 0 ? 0 : (selectedBarFilter - 1) * 4;
+      const maxBeat = selectedBarFilter === 0 ? 16 : selectedBarFilter * 4;
+      if (currentBeat >= maxBeat) {
+        currentBeat = minBeat;
+        lastSynthStep = -1;
+        currentExercise.notes.forEach((n) => {
+          if (n.beat >= minBeat && n.beat < maxBeat) n.hit = false;
+        });
+      }
+
+      // Trigger Web Audio backing track on eighth-note grid
+      const currentStep = Math.floor(currentBeat * 2);
+      if (currentStep !== lastSynthStep) {
+        lastSynthStep = currentStep;
+        triggerSynthStep(currentStep);
+      }
+
+      // Drain Star Power when active
+      if (starPowerActive) {
+        starPowerPct = Math.max(0, starPowerPct - dtSec * 12);
+        if (starPowerPct === 0) {
+          starPowerActive = false;
+          updateHud();
+        }
+      }
+    }
+
+    const barNum = Math.min(4, Math.floor(currentBeat / 4) + 1);
+    const beatInBar = ((currentBeat % 4) + 1).toFixed(1);
+    playheadMeta.textContent = `Bar ${barNum} / 4 · Beat ${beatInBar}`;
+
+    renderPreViz(nowMs);
+    renderHighway(nowMs);
+    renderFretboard();
+
+    requestAnimationFrame(mainLoop);
+  }
+
+  // UI Event Listeners
+  btnPlay.addEventListener("click", () => {
+    ensureAudioCtx();
+    isPlaying = !isPlaying;
+    btnPlay.textContent = isPlaying ? "⏸ Pause Groove" : "▶ Play Groove";
+  });
+
+  btnWaitMode.addEventListener("click", () => {
+    waitMode = !waitMode;
+    btnWaitMode.classList.toggle("active", waitMode);
+  });
+
+  btnStarPower.addEventListener("click", () => {
+    if (!starPowerActive && starPowerPct >= 50) {
+      starPowerActive = true;
+      updateHud();
+    }
+  });
+
+  btnDemoHit.addEventListener("click", () => {
+    const active = getActiveNote();
+    if (active) {
+      currentBeat = active.beat;
+      registerHit(active);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (document.activeElement === document.getElementById("ghostInput")) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (!starPowerActive && starPowerPct >= 50) {
+        starPowerActive = true;
+        updateHud();
+      } else {
+        const active = getActiveNote();
+        if (active) registerHit(active);
+      }
+    }
+  });
+
+  tempoSlider.addEventListener("input", (e) => {
+    currentExercise.bpm = Number(e.target.value);
+    tempoLabel.textContent = `${currentExercise.bpm} BPM`;
+  });
+
+  // Pre-Visualization Scrubbing
+  previzCanvas.addEventListener("click", (e) => {
+    const rect = previzCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const padX = 18;
+    const usableW = rect.width - padX * 2;
+    const ratio = Math.max(0, Math.min(1, (x - padX) / usableW));
+    currentBeat = ratio * 16;
+    lastSynthStep = -1;
+    currentExercise.notes.forEach((n) => {
+      n.hit = n.beat < currentBeat - 0.1;
+    });
+  });
+
+  // Bar Filter Pills
+  document.getElementById("barPills").addEventListener("click", (e) => {
+    const pill = e.target.closest(".bar-pill");
+    if (!pill) return;
+    document.querySelectorAll(".bar-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    selectedBarFilter = Number(pill.dataset.bar);
+    if (selectedBarFilter > 0) {
+      currentBeat = (selectedBarFilter - 1) * 4;
+      lastSynthStep = -1;
+    }
+  });
+
+  // Audio Calibration Sliders & Connect Button
+  document.getElementById("btnConnectAudio").addEventListener("click", connectAudioInput);
+
+  document.getElementById("gainSlider").addEventListener("input", (e) => {
+    inputGain = Number(e.target.value);
+    document.getElementById("gainVal").textContent = `${inputGain.toFixed(1)}x`;
+    if (gainNode) gainNode.gain.value = inputGain;
+  });
+
+  document.getElementById("gateSlider").addEventListener("input", (e) => {
+    noiseGatePct = Number(e.target.value);
+    document.getElementById("gateVal").textContent = `${noiseGatePct}%`;
+  });
+
+  document.getElementById("claritySlider").addEventListener("input", (e) => {
+    clarityThreshold = Number(e.target.value);
+    document.getElementById("clarityVal").textContent = clarityThreshold.toFixed(2);
+  });
+
+  // Casper Stem Mixer
+  document.querySelectorAll(".stem-vol").forEach((slider) => {
+    slider.addEventListener("input", (e) => {
+      stems[e.target.dataset.stem].vol = Number(e.target.value) / 100;
+    });
+  });
+
+  document.querySelectorAll(".stem-mute").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      const key = e.target.dataset.stem;
+      stems[key].muted = !stems[key].muted;
+      e.target.classList.toggle("muted", stems[key].muted);
+      e.target.textContent = stems[key].muted ? "Muted" : "Mute";
+    });
+  });
+
+  // Ghost Conversational Engine
+  function appendChat(role, text) {
+    const log = document.getElementById("chatLog");
+    const div = document.createElement("div");
+    div.className = `msg ${role}`;
+    div.innerHTML = role === "ghost" ? `<strong>Ghost:</strong> ${text}` : text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function loadExercise(presetKey, customBpm) {
+    currentExercise = JSON.parse(JSON.stringify(PRESETS[presetKey]));
+    if (customBpm) currentExercise.bpm = customBpm;
+    currentBeat = 0.25;
+    lastSynthStep = -1;
+    selectedBarFilter = 0;
+
+    document.getElementById("songTitle").textContent = currentExercise.title;
+    document.getElementById("songSubtitle").textContent = currentExercise.subtitle;
+    tempoSlider.value = currentExercise.bpm;
+    tempoLabel.textContent = `${currentExercise.bpm} BPM`;
+
+    const pills = document.querySelectorAll(".bar-pill");
+    pills[0].classList.add("active");
+    for (let i = 1; i <= 4; i++) {
+      pills[i].classList.remove("active");
+      pills[i].textContent = currentExercise.bars[i - 1];
+    }
+  }
+
+  function handleGhostPrompt(raw) {
+    const prompt = raw.trim();
+    if (!prompt) return;
+    appendChat("user", prompt);
+
+    const lower = prompt.toLowerCase();
+    const bpmMatch = lower.match(/(\d{2,3})\s*bpm/);
+    const customBpm = bpmMatch ? Math.max(50, Math.min(140, Number(bpmMatch[1]))) : null;
+
+    if (lower.includes("bass") || lower.includes("mixolydian") || lower.includes("triad") || lower.includes("in g")) {
+      loadExercise("gbass", customBpm);
+      appendChat("ghost", `Locked in a G Mixolydian pocket & live bass groove at ${currentExercise.bpm} BPM. Follow the 3rd-fret G anchor across strings 6, 4, and 3.`);
+    } else if (lower.includes("anchor") || lower.includes("ml121") || lower.includes("pentatonic") || lower.includes("in b")) {
+      loadExercise("banchor", customBpm);
+      appendChat("ghost", `Loaded the B Single-Anchor Major ↔ Minor Pentatonic switch at ${currentExercise.bpm} BPM. Watch the index-to-ring finger swap on bar 3.`);
+    } else if (lower.includes("lydian") || lower.includes("in e")) {
+      loadExercise("elydian", customBpm);
+      appendChat("ghost", `Switched to E Lydian at ${currentExercise.bpm} BPM—lean into the raised #4 (A# on fret 11) with singing vibrato.`);
+    } else {
+      loadExercise("adorian", customBpm);
+      appendChat("ghost", `Updated A Dorian Melodic Groove at ${currentExercise.bpm} BPM. Ready when you are!`);
+    }
+  }
+
+  document.getElementById("ghostForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("ghostInput");
+    handleGhostPrompt(inp.value);
+    inp.value = "";
+  });
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => handleGhostPrompt(chip.dataset.prompt));
+  });
+
+  // Boot
+  updateHud();
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>
