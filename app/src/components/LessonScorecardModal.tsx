@@ -40,8 +40,8 @@ export function LessonScorecardModal({
         position: 'fixed',
         inset: 0,
         zIndex: 62,
-        background: 'rgba(15, 23, 42, 0.42)',
-        backdropFilter: 'blur(5px)',
+        background: 'rgba(4, 7, 15, 0.72)',
+        backdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -52,12 +52,12 @@ export function LessonScorecardModal({
         style={{
           maxWidth: '480px',
           width: '100%',
-          background: '#ffffff',
-          border: '1px solid rgba(15, 23, 42, 0.14)',
+          background: '#141724',
+          border: '1px solid rgba(34, 211, 238, 0.28)',
           borderRadius: '18px',
           padding: '24px',
-          boxShadow: '0 24px 60px rgba(15, 23, 42, 0.22)',
-          color: '#0f172a',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)',
+          color: '#f4f4f8',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
@@ -66,7 +66,7 @@ export function LessonScorecardModal({
               style={{
                 fontSize: '0.74rem',
                 fontWeight: 700,
-                color: passed ? '#059669' : '#2563eb',
+                color: passed ? '#34d399' : '#22d3ee',
               }}
             >
               {passed ? 'Lesson Mastered (75%+)' : 'Phrase Complete — Keep Building Consistency'}
@@ -82,7 +82,7 @@ export function LessonScorecardModal({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#64748b',
+              color: '#9a9ab0',
               fontSize: '0.8rem',
               fontWeight: 600,
               cursor: 'pointer',
@@ -119,17 +119,17 @@ export function LessonScorecardModal({
 
         <div
           style={{
-            background: '#f8fafc',
-            border: '1px solid rgba(15, 23, 42, 0.08)',
+            background: '#0b0e17',
+            border: '1px solid rgba(148, 163, 184, 0.16)',
             borderRadius: '12px',
             padding: '12px 14px',
             fontSize: '0.82rem',
-            color: '#475569',
+            color: '#a6adbf',
             marginBottom: '18px',
           }}
         >
-          <strong style={{ color: '#0f172a' }}>Ghost Tip:</strong> {lesson.coachingTip}
-          <div className="font-mono-tabular" style={{ marginTop: '6px', fontSize: '0.75rem', color: '#64748b' }}>
+          <strong style={{ color: '#f4f4f8' }}>Ghost Tip:</strong> {lesson.coachingTip}
+          <div className="font-mono-tabular" style={{ marginTop: '6px', fontSize: '0.75rem', color: '#7f879e' }}>
             Tempo: {tempoBpm} BPM · Vibrato bonuses: {vibratoHits}
           </div>
         </div>

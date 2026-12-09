@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AcademyLesson, AcademyProgressMap } from './academy/curriculum'
 import { ACADEMY_LESSONS, loadAcademyProgress, saveLessonResult } from './academy/curriculum'
-import { playGuideNote, triggerSynthStep } from './audio/backingSynth'
+import { playGuideNote, triggerBandStep } from './audio/backingSynth'
 import type { InputChain } from './audio/deviceManager'
 import { closeInput, enumerateAudioInputs, openInput } from './audio/deviceManager'
 import { analyzePitchFrame } from './audio/pitchDetector'
@@ -176,6 +176,7 @@ export function App() {
   const [selectedBarFilter, setSelectedBarFilter] = useState(0)
   const [loopRange, setLoopRange] = useState<[number, number] | null>(null)
   const [activeSideTab, setActiveSideTab] = useState<SideNavTab>(null)
+  const [isExpandedStage, setIsExpandedStage] = useState(false)
   const [showStringGutter, setShowStringGutter] = useState(true)
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null)
   const activeLessonIdRef = useRef<string | null>(null)
@@ -747,16 +748,18 @@ export function App() {
             stemPlayerRef.current.start(offsetSec)
           }
         } else {
-          const currentStep = Math.floor(s.currentBeat * 2)
+          const currentStep = Math.floor(s.currentBeat * 4)
           if (currentStep !== s.lastSynthStep) {
             s.lastSynthStep = currentStep
             const audioCtx = ensureAudioCtx()
-            triggerSynthStep(
+            triggerBandStep(
               audioCtx,
               currentStep,
               s.backing,
               stemsRef.current,
               s.exercise.groove.style,
+              s.exercise.groove.tempoBpm,
+              s.currentBeat,
             )
           }
         }
@@ -821,10 +824,27 @@ export function App() {
     }
   }, [registerHit])
 
-  // Spacebar shortcut: activate Star Power when ready, else Simulate Hit
+  // Spacebar shortcut (Star Power / Simulate Hit), F toggle Expand, Escape exit Expand
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (document.activeElement === ghostInputRef.current) return
+      const activeTag = document.activeElement?.tagName
+      if (
+        document.activeElement === ghostInputRef.current ||
+        activeTag === 'INPUT' ||
+        activeTag === 'TEXTAREA'
+      ) {
+        return
+      }
+      if (e.key === 'Escape' && isExpandedStage) {
+        e.preventDefault()
+        setIsExpandedStage(false)
+        return
+      }
+      if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        setIsExpandedStage((v) => !v)
+        return
+      }
       if (e.code === 'Space') {
         e.preventDefault()
         const s = stateRef.current
@@ -839,7 +859,7 @@ export function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [registerHit, syncHudFromState])
+  }, [isExpandedStage, registerHit, syncHudFromState])
 
   const handleTempoChange = useCallback((bpm: number) => {
     const clamped = Math.max(50, Math.min(140, bpm))
@@ -891,6 +911,27 @@ export function App() {
     [syncHudFromState],
   )
 
+  const handleSectionPillClick = useCallback(
+    (startBar: number, endBar: number) => {
+      const s = stateRef.current
+      s.selectedBarFilter = 0
+      s.loopRange = [startBar, endBar]
+      setSelectedBarFilter(0)
+      setLoopRange([startBar, endBar])
+      s.currentBeat = (startBar - 1) * BEATS_PER_BAR
+      s.lastSynthStep = -1
+      s.hitIds.clear()
+      s.vibratoBonusIds.clear()
+      if (stemPlayerRef.current) {
+        const offsetSec =
+          songFirstBeatSecRef.current + s.currentBeat * (60 / s.exercise.groove.tempoBpm)
+        stemPlayerRef.current.seek(offsetSec)
+      }
+      syncHudFromState()
+    },
+    [syncHudFromState],
+  )
+
   const handleStemVolChange = useCallback((stem: StemName, vol: number) => {
     stemsRef.current[stem].vol = vol
     stemPlayerRef.current?.updateMix(stemsRef.current)
@@ -926,7 +967,6 @@ export function App() {
         const mono = mixDownToMono(decoded)
         const transcribed = transcribeAudioToExercise(mono, decoded.sampleRate, {
           title: label.replace(/\.[^.]+$/, ''),
-          maxBars: 4,
         })
         const separated = await separateStemsFromBuffer(ctx, decoded, label, undefined, rawBlob)
 
@@ -937,13 +977,16 @@ export function App() {
         activeLessonIdRef.current = null
         setActiveLessonId(null)
         loadSession(transcribed.exercise, transcribed.backing, transcribed.detectedBpm, true)
+        stateRef.current.isPlaying = true
+        setIsPlaying(true)
+        stemPlayerRef.current.start(transcribed.firstBeatSec)
         setLoadedSong({
           label,
           method: separated.method === 'demucs' ? 'HTDemucs' : 'DSP 4-Band',
         })
         appendChat(
           'ghost',
-          `Casper split "${label}" into Drums, Bass, Harmony, and Lead stems (${transcribed.detectedBpm} BPM, key of ${transcribed.exercise.groove.key}) and auto-charted ${transcribed.exercise.notes.length} notes onto the fretboard.`,
+          `Casper split full "${label}" (${Math.round(decoded.duration)}s · ${transcribed.exercise.totalBars} bars) into Drums, Bass, Harmony, and Lead stems at ${transcribed.detectedBpm} BPM (Key of ${transcribed.exercise.groove.key}) and charted ${transcribed.exercise.notes.length} notes across the full track.`,
         )
       } catch (err) {
         console.error(err)
@@ -1278,12 +1321,16 @@ export function App() {
 
   const handleLaunchStudio = useCallback(
     (payload: LaunchStudioPayload) => {
+      ensureAudioCtx()
       setViewMode('studio')
       setScorecard(null)
       if (payload.exercise && payload.backing) {
         activeLessonIdRef.current = null
         setActiveLessonId(null)
         loadSession(payload.exercise, payload.backing)
+        stateRef.current.isPlaying = true
+        stateRef.current.lastSynthStep = -1
+        setIsPlaying(true)
         setOnboarding((prev) => {
           const next = saveOnboardingState({ ...prev, phase: 'idle', completed: true })
           onboardingRef.current = next
@@ -1291,7 +1338,7 @@ export function App() {
         })
         appendChat(
           'ghost',
-          `Loaded "${payload.exercise.title}" from the Landing Showcase (${payload.exercise.groove.tempoBpm} BPM). Ready when you are.`,
+          `Loaded "${payload.exercise.title}" (${payload.exercise.groove.tempoBpm} BPM) — band is live. Ready when you are.`,
         )
         return
       }
@@ -1312,9 +1359,12 @@ export function App() {
           onboardingRef.current = next
           return next
         })
+        stateRef.current.lastSynthStep = -1
+        stateRef.current.isPlaying = true
+        setIsPlaying(true)
       }
     },
-    [appendChat, handleStartFirstSession, loadSession, startMission001],
+    [appendChat, ensureAudioCtx, handleStartFirstSession, loadSession, startMission001],
   )
 
   const handleGoHome = useCallback(() => {
@@ -1467,28 +1517,88 @@ export function App() {
             className={`bar-pill ${selectedBarFilter === 0 && !loopRange ? 'active' : ''}`}
             onClick={() => handleBarPillClick(0)}
           >
-            All Bars
+            All Bars ({exercise.totalBars})
           </button>
-          {exercise.groove.chordProgression.map((chord, idx) => {
-            const barNum = idx + 1
-            const inLoop = loopRange ? barNum >= loopRange[0] && barNum <= loopRange[1] : false
-            return (
-              <button
-                key={`${barNum}-${chord}`}
-                type="button"
-                className={`bar-pill ${selectedBarFilter === barNum || inLoop ? 'active' : ''}`}
-                onClick={() => handleBarPillClick(barNum)}
-              >
-                Bar {barNum} · {chord}
-              </button>
-            )
-          })}
+          {exercise.totalBars <= 16
+            ? exercise.groove.chordProgression.map((chord, idx) => {
+                const barNum = idx + 1
+                const inLoop = loopRange ? barNum >= loopRange[0] && barNum <= loopRange[1] : false
+                return (
+                  <button
+                    key={`${barNum}-${chord}`}
+                    type="button"
+                    className={`bar-pill ${selectedBarFilter === barNum || inLoop ? 'active' : ''}`}
+                    onClick={() => handleBarPillClick(barNum)}
+                  >
+                    Bar {barNum} · {chord}
+                  </button>
+                )
+              })
+            : Array.from({ length: Math.ceil(exercise.totalBars / 8) }, (_, secIdx) => {
+                const startBar = secIdx * 8 + 1
+                const endBar = Math.min(exercise.totalBars, (secIdx + 1) * 8)
+                const isSectionActive =
+                  loopRange?.[0] === startBar && loopRange?.[1] === endBar
+                return (
+                  <button
+                    key={`sec-${startBar}-${endBar}`}
+                    type="button"
+                    className={`bar-pill ${isSectionActive ? 'active' : ''}`}
+                    onClick={() => handleSectionPillClick(startBar, endBar)}
+                  >
+                    Bars {startBar}–{endBar}
+                  </button>
+                )
+              })}
         </div>
         <PreVizMap stateRef={stateRef} onScrub={handleScrub} />
       </section>
 
       {/* Layer 2 & 3 Hero Stage: Architectural Telemetry Rails + 3D Guitar Neck + Fretboard Radar */}
-      <section className="stage-panel">
+      <section className={`stage-panel ${isExpandedStage ? 'expanded' : ''}`}>
+        <div className="stage-topbar">
+          <div className="stage-topbar-left">
+            <span className="stage-track-title">{exercise.title}</span>
+            <span className="stage-chord-badge font-mono-tabular">{hud.currentChord}</span>
+            <span className="panel-meta font-mono-tabular">{hud.playheadText}</span>
+            {loadedSong && (
+              <span className="brand-badge">Stems · {loadedSong.method}</span>
+            )}
+          </div>
+          <div className="stage-topbar-right">
+            {isExpandedStage && (
+              <div className="stage-expanded-hud font-mono-tabular">
+                <span>Score {hud.score.toLocaleString()}</span>
+                <span>Streak {hud.streak} · {hud.multiplier}x</span>
+                <span>{hud.starPowerActive ? 'STAR 2X!' : `Star ${Math.round(hud.starPowerPct)}%`}</span>
+              </div>
+            )}
+            <button
+              type="button"
+              className={`btn stage-expand-btn ${isExpandedStage ? 'btn-toggle active' : ''}`}
+              onClick={() => setIsExpandedStage((v) => !v)}
+              aria-pressed={isExpandedStage}
+              title={isExpandedStage ? 'Exit Immersive View (Esc)' : 'Expand Immersive Stage (F)'}
+            >
+              {isExpandedStage ? (
+                <>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                  </svg>
+                  Exit Expand (Esc)
+                </>
+              ) : (
+                <>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                  </svg>
+                  Expand View
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
         <div className="hero-stage">
           <LeftStageRail
             tempoBpm={tempoBpm}
@@ -1499,7 +1609,7 @@ export function App() {
             signalLevelPct={hud.signalPct}
           />
 
-          <div data-tour="playing-arena">
+          <div className="highway-canvas-host" data-tour="playing-arena">
             <HighwayCanvas stateRef={stateRef} />
           </div>
 

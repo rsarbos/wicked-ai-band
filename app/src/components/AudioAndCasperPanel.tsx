@@ -274,9 +274,9 @@ export function AudioAndCasperPanel({
                       style={
                         isSolo
                           ? {
-                              background: 'rgba(37, 99, 235, 0.16)',
-                              borderColor: '#3b82f6',
-                              color: '#1d4ed8',
+                              background: 'rgba(34, 211, 238, 0.18)',
+                              borderColor: '#22d3ee',
+                              color: '#67e8f9',
                             }
                           : undefined
                       }
@@ -305,7 +305,7 @@ export function AudioAndCasperPanel({
           })}
         </div>
 
-        {/* Phase 4: Song Dropzone & URL Import for 4-Stem Separation + Auto-Transcription */}
+        {/* Phase 4: Song Dropzone & URL Import for Full-Track 4-Stem Separation + Auto-Transcription */}
         <div
           onDragOver={(e) => {
             e.preventDefault()
@@ -315,19 +315,19 @@ export function AudioAndCasperPanel({
           onDrop={handleDrop}
           style={{
             marginTop: '10px',
-            border: `1.5px dashed ${isDragOver ? '#2563eb' : 'rgba(15, 23, 42, 0.18)'}`,
-            background: isDragOver ? 'rgba(37, 99, 235, 0.06)' : '#f8fafc',
+            border: `1.5px dashed ${isDragOver ? '#22d3ee' : 'rgba(148, 163, 184, 0.28)'}`,
+            background: isDragOver ? 'rgba(34, 211, 238, 0.1)' : '#0b0e17',
             borderRadius: '10px',
-            padding: '8px 10px',
+            padding: '10px 12px',
             fontSize: '0.76rem',
-            color: '#475569',
+            color: '#a6adbf',
             display: 'flex',
             flexDirection: 'column',
-            gap: '6px',
+            gap: '8px',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <span>Local 4-band DSP preview (Studio GPU stems coming soon)</span>
+            <span>Drop any full MP3 / WAV — splits 4 stems &amp; charts every bar</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -356,10 +356,11 @@ export function AudioAndCasperPanel({
               placeholder="Or paste audio URL (.mp3 / .wav)..."
               style={{
                 flex: 1,
-                background: '#ffffff',
-                border: '1px solid rgba(15, 23, 42, 0.12)',
+                background: '#141724',
+                color: '#f4f4f8',
+                border: '1px solid rgba(148, 163, 184, 0.24)',
                 borderRadius: '999px',
-                padding: '4px 10px',
+                padding: '5px 12px',
                 fontSize: '0.75rem',
                 outline: 'none',
               }}

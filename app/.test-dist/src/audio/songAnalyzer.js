@@ -31,7 +31,22 @@ function estimateTempoFromSamples(mono, sampleRate) {
         const diff = rms[f] - rms[f - 1];
         onset[f] = diff > 0 ? diff : 0;
     }
-    const maxFrames = Math.min(frames, 1200); // analyze up to first 12s
+    // Choose an active 16s analysis window so quiet intros on full MP3s don't skew BPM
+    let windowStart = 0;
+    const windowLen = Math.min(frames, 1600);
+    if (frames > 1600) {
+        const midStart = Math.floor(frames * 0.25);
+        let earlyEnergy = 0;
+        let midEnergy = 0;
+        for (let f = 0; f < windowLen; f++)
+            earlyEnergy += onset[f];
+        for (let f = midStart; f < Math.min(frames, midStart + windowLen); f++)
+            midEnergy += onset[f];
+        if (midEnergy > earlyEnergy * 1.45) {
+            windowStart = midStart;
+        }
+    }
+    const maxFrames = Math.min(frames - windowStart, windowLen);
     let bestBpm = 90;
     let bestScore = -1;
     let totalScore = 0;
@@ -42,7 +57,7 @@ function estimateTempoFromSamples(mono, sampleRate) {
             continue;
         let corr = 0;
         for (let f = 0; f < maxFrames - lagFrames; f++) {
-            corr += onset[f] * onset[f + lagFrames];
+            corr += onset[windowStart + f] * onset[windowStart + f + lagFrames];
         }
         // Slight preference for mid-tempo 80..125 BPM to avoid half/double-time lock
         const prior = bpm >= 80 && bpm <= 125 ? 1.08 : 1.0;
@@ -54,8 +69,8 @@ function estimateTempoFromSamples(mono, sampleRate) {
             bestBpm = bpm;
         }
     }
-    // Find strongest onset in first 1.5s as beat-1 anchor
-    const searchLimit = Math.min(frames, 150);
+    // Find strongest onset near the beginning (first 2.0s) as beat-1 anchor
+    const searchLimit = Math.min(frames, 200);
     let peakFrame = 0;
     let peakVal = 0;
     for (let f = 0; f < searchLimit; f++) {
@@ -99,12 +114,15 @@ function midiToFretPosition(targetMidi, anchorFret = 5) {
     return { string: best.string, fret: best.fret, finger: best.finger, midi };
 }
 /**
- * Auto-transcribe a mono audio buffer into a 4-bar playable Exercise + BackingData.
+ * Auto-transcribe a mono audio buffer into a full-duration playable Exercise + BackingData.
  */
 function transcribeAudioToExercise(mono, sampleRate, opts) {
     const est = estimateTempoFromSamples(mono, sampleRate);
     const bpm = opts.forcedBpm ? Math.max(50, Math.min(140, opts.forcedBpm)) : Math.max(55, Math.min(140, est.bpm));
-    const totalBars = opts.maxBars ?? 4;
+    const availableSec = Math.max(2, mono.length / sampleRate - est.firstBeatSec);
+    const secPerBar = music_1.BEATS_PER_BAR * (60 / bpm);
+    const fullSongBars = Math.max(4, Math.min(180, Math.ceil(availableSec / secPerBar)));
+    const totalBars = opts.maxBars ?? fullSongBars;
     const totalSteps = totalBars * music_1.BEATS_PER_BAR * 2; // eighth-note grid
     const secPerEighth = 60 / bpm / 2;
     const frameSize = 2048;
@@ -155,7 +173,8 @@ function transcribeAudioToExercise(mono, sampleRate, opts) {
     const keyLabel = music_1.NOTE_NAMES[rootPc];
     const rootBassMidi = 40 + (((rootPc - 4) % 12 + 12) % 12);
     const anchorFret = Math.max(1, Math.min(10, rootBassMidi - 40 || 5));
-    const notes = merged.slice(0, 24).map((m, idx, arr) => {
+    const noteCap = Math.max(24, totalBars * 8);
+    const notes = merged.slice(0, noteCap).map((m, idx, arr) => {
         const pos = midiToFretPosition(m.midi, anchorFret);
         const gBeat = m.startStep * 0.5;
         const bar = Math.floor(gBeat / music_1.BEATS_PER_BAR) + 1;
@@ -201,13 +220,15 @@ function transcribeAudioToExercise(mono, sampleRate, opts) {
             }
         }
     }
-    // Per-bar chord estimation
+    // Per-bar chord estimation (carry forward previous harmonic root on quiet/percussive bars)
     const chordProgression = [];
     const chords = [];
     const bassRoots = [];
+    let prevBarRoot = rootBassMidi;
     for (let b = 1; b <= totalBars; b++) {
         const barNotes = notes.filter((n) => n.bar === b);
-        const barRoot = barNotes[0] ? 40 + ((((barNotes[0].midi % 12) - 4 + 12) % 12)) : rootBassMidi;
+        const barRoot = barNotes[0] ? 40 + ((((barNotes[0].midi % 12) - 4 + 12) % 12)) : prevBarRoot;
+        prevBarRoot = barRoot;
         const barName = music_1.NOTE_NAMES[((barRoot % 12) + 12) % 12];
         const hasMinorThird = barNotes.some((n) => ((n.midi - barRoot) % 12 + 12) % 12 === 3);
         chordProgression.push(hasMinorThird ? `${barName}m7` : `${barName}7`);

@@ -12,8 +12,11 @@
   "include": [
     "tests/**/*.ts",
     "src/academy/**/*.ts",
+    "src/audio/bandPatterns.ts",
+    "src/audio/physicalModels.ts",
     "src/audio/pitchDetector.ts",
     "src/audio/songAnalyzer.ts",
+    "src/components/landing/heroLogic.ts",
     "src/ghost/**/*.ts",
     "src/onboarding/**/*.ts",
     "src/presets.ts",

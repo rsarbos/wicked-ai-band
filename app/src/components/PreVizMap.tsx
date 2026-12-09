@@ -23,35 +23,41 @@ function drawPreViz(
 
   ctx.clearRect(0, 0, w, h)
 
-  // Bar shading, dividers, and chord headers
+  // Bar shading, dividers, and chord headers (strided cleanly for long full-track MP3s)
+  const labelStride = totalBars <= 12 ? 1 : totalBars <= 28 ? 2 : totalBars <= 60 ? 4 : 8
   for (let b = 0; b < totalBars; b++) {
     const x0 = padX + (b / totalBars) * usableW
     const bw = usableW / totalBars
     const isCurrentBar = Math.floor(currentBeat / BEATS_PER_BAR) === b
-    if (selectedBarFilter === b + 1 || (selectedBarFilter === 0 && isCurrentBar)) {
-      ctx.fillStyle = 'rgba(37, 99, 235, 0.05)'
+    const inLoop =
+      state.loopRange !== null && b + 1 >= state.loopRange[0] && b + 1 <= state.loopRange[1]
+    if (selectedBarFilter === b + 1 || inLoop || (selectedBarFilter === 0 && !state.loopRange && isCurrentBar)) {
+      ctx.fillStyle = isCurrentBar ? 'rgba(34, 211, 238, 0.12)' : 'rgba(255, 106, 26, 0.08)'
       ctx.fillRect(x0, 0, bw, h)
     }
 
-    if (b > 0) {
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)'
-      ctx.lineWidth = 1
+    if (b > 0 && (totalBars <= 32 || b % labelStride === 0 || b % 4 === 0)) {
+      ctx.strokeStyle = b % 4 === 0 ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.12)'
+      ctx.lineWidth = b % 4 === 0 ? 1.2 : 0.8
       ctx.beginPath()
       ctx.moveTo(x0, 0)
       ctx.lineTo(x0, h)
       ctx.stroke()
     }
 
-    const chord = exercise.groove.chordProgression[b] ?? ''
-    ctx.fillStyle = '#475569'
-    ctx.font = '600 11px Inter, sans-serif'
-    ctx.fillText(`Bar ${b + 1} · ${chord}`, x0 + 8, 16)
+    if (b % labelStride === 0) {
+      const chord = exercise.groove.chordProgression[b] ?? ''
+      ctx.fillStyle = isCurrentBar ? '#22d3ee' : '#9a9ab0'
+      ctx.font = '600 10.5px "JetBrains Mono", monospace'
+      const label = totalBars > 16 ? `M${b + 1} · ${chord}` : `Bar ${b + 1} · ${chord}`
+      ctx.fillText(label, x0 + 6, 15)
+    }
   }
 
   // Subtle horizontal string pitch tracks
   for (let s = 0; s < 6; s++) {
-    const y = 30 + (s / 5) * (h - 44)
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)'
+    const y = 28 + (s / 5) * (h - 42)
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)'
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(padX, y)
@@ -59,7 +65,7 @@ function drawPreViz(
     ctx.stroke()
   }
 
-  const noteY = (n: NoteEvent): number => 30 + ((n.string - 1) / 5) * (h - 44)
+  const noteY = (n: NoteEvent): number => 28 + ((n.string - 1) / 5) * (h - 42)
 
   // Render Note Gems, Wavy Vibrato Ribbons, Bend Curves, and Stepped Pitch Jumps
   const notes = exercise.notes
@@ -73,22 +79,22 @@ function drawPreViz(
     const y = noteY(n)
     const isHit = hitIds.has(n.id)
     const color = isHit
-      ? '#059669'
+      ? '#10b981'
       : n.isStarPower
-        ? '#0891b2'
+        ? '#22d3ee'
         : n.vibratoExpected
-          ? '#65a30d'
+          ? '#a3e635'
           : sInfo.color
 
     // Stepped vertical pitch jump connector to next note when non-vibrato & distinct string/pitch
     const next = notes[idx + 1]
-    if (next && !n.vibratoExpected && n.articulation !== 'bend') {
+    if (next && !n.vibratoExpected && n.articulation !== 'bend' && notes.length <= 96) {
       const nextX = padX + (globalBeat(next) / totalBeats) * usableW
       const nextY = noteY(next)
       if (Math.abs(nextY - y) > 1 && nextX >= xEnd - 2) {
         ctx.save()
-        ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)'
-        ctx.lineWidth = 1.5
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)'
+        ctx.lineWidth = 1.3
         ctx.setLineDash([3, 3])
         ctx.beginPath()
         ctx.moveTo(xEnd, y)
@@ -100,14 +106,14 @@ function drawPreViz(
     }
 
     ctx.strokeStyle = color
-    ctx.lineWidth = 3
+    ctx.lineWidth = totalBars > 24 ? 2.2 : 3
     ctx.beginPath()
     if (n.articulation === 'bend' && n.bendSemitones) {
       const lift = Math.min(14, n.bendSemitones * 6)
       ctx.moveTo(xStart, y)
       ctx.quadraticCurveTo((xStart + xEnd) / 2, y, xEnd, y - lift)
     } else if (n.vibratoExpected) {
-      const steps = Math.max(12, Math.floor((xEnd - xStart) / 4))
+      const steps = Math.max(8, Math.floor((xEnd - xStart) / 4))
       for (let i = 0; i <= steps; i++) {
         const t = i / steps
         const px = xStart + t * (xEnd - xStart)
@@ -132,24 +138,30 @@ function drawPreViz(
           ? y + (n.slideToFret >= n.fret ? -5 : 5)
           : y
 
+    const rStart = totalBars > 24 ? 2.6 : 4.2
+    const rEnd = totalBars > 24 ? 2.0 : 3.2
     ctx.fillStyle = color
     ctx.beginPath()
-    ctx.arc(xStart, y, 4.2, 0, Math.PI * 2)
+    ctx.arc(xStart, y, rStart, 0, Math.PI * 2)
     ctx.fill()
 
     ctx.beginPath()
-    ctx.arc(xEnd, endY, 3.2, 0, Math.PI * 2)
+    ctx.arc(xEnd, endY, rEnd, 0, Math.PI * 2)
     ctx.fill()
   }
 
-  // Crisp Dark Vertical Playhead Cursor
+  // Luminous Cyan Vertical Playhead Cursor
   const playheadX = padX + (currentBeat / totalBeats) * usableW
-  ctx.strokeStyle = '#0f172a'
-  ctx.lineWidth = 2
+  ctx.save()
+  ctx.strokeStyle = '#22d3ee'
+  ctx.shadowColor = '#22d3ee'
+  ctx.shadowBlur = 10
+  ctx.lineWidth = 2.2
   ctx.beginPath()
-  ctx.moveTo(playheadX, 6)
-  ctx.lineTo(playheadX, h - 6)
+  ctx.moveTo(playheadX, 4)
+  ctx.lineTo(playheadX, h - 4)
   ctx.stroke()
+  ctx.restore()
 }
 
 export function PreVizMap({ stateRef, onScrub }: PreVizMapProps) {

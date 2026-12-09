@@ -179,6 +179,32 @@ function makeSineFrame(freq, amp, sampleRate = 48000, size = 2048) {
         strict_1.default.equal(n.midi, music_1.STRINGS[(0, music_1.stringIdx)(n.string)].baseMidi + n.fret);
     }
 });
+(0, node_test_1.default)('Phase 4: transcribeAudioToExercise spans the full song duration (>4 bars) when maxBars is omitted', () => {
+    const sampleRate = 48000;
+    const bpm = 120; // 2 sec per bar
+    const secPerBeat = 60 / bpm;
+    const totalBarsExpected = 12;
+    const totalSec = totalBarsExpected * 4 * secPerBeat; // 24 seconds
+    const buf = new Float32Array(sampleRate * totalSec);
+    // Place alternating notes in every bar across all 12 bars
+    for (let bar = 0; bar < totalBarsExpected; bar++) {
+        const freq = bar % 2 === 0 ? 220.0 : 293.66;
+        const start = Math.floor(bar * 4 * secPerBeat * sampleRate);
+        const len = Math.floor(1.5 * secPerBeat * sampleRate);
+        for (let i = 0; i < len && start + i < buf.length; i++) {
+            buf[start + i] = 0.4 * Math.sin((2 * Math.PI * freq * i) / sampleRate);
+        }
+    }
+    const fullResult = (0, songAnalyzer_1.transcribeAudioToExercise)(buf, sampleRate, {
+        title: 'Full Track',
+        forcedBpm: 120,
+    });
+    strict_1.default.ok(fullResult.exercise.totalBars >= 11 && fullResult.exercise.totalBars <= 13, `Expected ~12 bars, got ${fullResult.exercise.totalBars}`);
+    strict_1.default.equal(fullResult.backing.chords.length, fullResult.exercise.totalBars);
+    strict_1.default.equal(fullResult.backing.bassRoots.length, fullResult.exercise.totalBars);
+    const maxChartedBar = Math.max(...fullResult.exercise.notes.map((n) => n.bar));
+    strict_1.default.ok(maxChartedBar >= 10, `Expected charted notes past bar 10 across full song, got max bar ${maxChartedBar}`);
+});
 (0, node_test_1.default)('Phase 5 Academy: all 5 tracks and 10 lessons conform to spec §5 and track mastery', () => {
     strict_1.default.equal(curriculum_1.ACADEMY_TRACKS.length, 5);
     strict_1.default.equal(curriculum_1.ACADEMY_LESSONS.length, 10);

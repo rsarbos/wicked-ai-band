@@ -149,7 +149,7 @@ export function SideNavDrawer({
                 {(showGreenDot || showBlueDot) && (
                   <span
                     className="side-nav-dot"
-                    style={{ background: showGreenDot ? '#10b981' : '#2563eb' }}
+                    style={{ background: showGreenDot ? '#10b981' : '#22d3ee' }}
                   />
                 )}
               </button>
@@ -191,10 +191,10 @@ export function SideNavDrawer({
         <aside className="side-nav-drawer" aria-label={activeMeta?.title ?? 'Studio Panel'}>
           <div className="side-drawer-header">
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#22d3ee', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                 {exerciseTitle}
               </div>
-              <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a' }}>
+              <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#f4f4f8' }}>
                 {activeMeta?.title}
               </div>
             </div>
@@ -212,10 +212,10 @@ export function SideNavDrawer({
             {activeTab === 'studio' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div className="panel" style={{ padding: '12px 14px' }}>
-                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#f4f4f8' }}>
                     {exerciseTitle}
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '3px' }}>
+                  <div style={{ fontSize: '0.76rem', color: '#9a9ab0', marginTop: '3px' }}>
                     {exerciseSubtitle}
                   </div>
                 </div>
@@ -271,7 +271,7 @@ export function SideNavDrawer({
                   </button>
                 </div>
 
-                <div className="panel" style={{ fontSize: '0.79rem', color: '#475569', lineHeight: 1.5 }}>
+                <div className="panel" style={{ fontSize: '0.79rem', color: '#a6adbf', lineHeight: 1.5 }}>
                   <div className="panel-title" style={{ marginBottom: '4px' }}>
                     Quick Studio Tips
                   </div>

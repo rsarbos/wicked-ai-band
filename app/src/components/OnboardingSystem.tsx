@@ -23,8 +23,8 @@ export function WelcomeOverlay({ onStartSession, onExploreFreely }: WelcomeOverl
         position: 'fixed',
         inset: 0,
         zIndex: 60,
-        background: 'rgba(15, 23, 42, 0.36)',
-        backdropFilter: 'blur(5px)',
+        background: 'rgba(4, 7, 15, 0.72)',
+        backdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -35,13 +35,13 @@ export function WelcomeOverlay({ onStartSession, onExploreFreely }: WelcomeOverl
         style={{
           maxWidth: '480px',
           width: '100%',
-          background: 'rgba(255, 255, 255, 0.97)',
-          border: '1px solid rgba(15, 23, 42, 0.12)',
+          background: 'rgba(20, 22, 32, 0.98)',
+          border: '1px solid rgba(34, 211, 238, 0.28)',
           borderRadius: '20px',
           padding: '28px 26px 24px',
-          boxShadow: '0 24px 60px rgba(15, 23, 42, 0.22)',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)',
           position: 'relative',
-          color: '#0f172a',
+          color: '#f4f4f8',
         }}
       >
         <button
@@ -53,7 +53,7 @@ export function WelcomeOverlay({ onStartSession, onExploreFreely }: WelcomeOverl
             right: '16px',
             background: 'transparent',
             border: 'none',
-            color: '#64748b',
+            color: '#9a9ab0',
             fontSize: '0.76rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -68,7 +68,7 @@ export function WelcomeOverlay({ onStartSession, onExploreFreely }: WelcomeOverl
             fontWeight: 700,
             letterSpacing: '0.1em',
             textTransform: 'uppercase',
-            color: '#2563eb',
+            color: '#22d3ee',
             marginBottom: '8px',
           }}
         >
@@ -90,7 +90,7 @@ export function WelcomeOverlay({ onStartSession, onExploreFreely }: WelcomeOverl
           style={{
             fontSize: '0.94rem',
             lineHeight: 1.55,
-            color: '#475569',
+            color: '#a6adbf',
             marginBottom: '22px',
           }}
         >
@@ -202,12 +202,12 @@ export function GuidedTourSpotlight({
     position: 'fixed',
     zIndex: 56,
     width: `${cardWidth}px`,
-    background: 'rgba(255, 255, 255, 0.98)',
-    border: '1px solid rgba(15, 23, 42, 0.14)',
+    background: 'rgba(20, 22, 32, 0.98)',
+    border: '1px solid rgba(34, 211, 238, 0.35)',
     borderRadius: '16px',
     padding: '15px 16px',
-    boxShadow: '0 20px 44px rgba(15, 23, 42, 0.22)',
-    color: '#0f172a',
+    boxShadow: '0 20px 44px rgba(0, 0, 0, 0.6)',
+    color: '#f4f4f8',
     transition: 'top 0.2s ease, left 0.2s ease',
   }
 
@@ -290,8 +290,8 @@ export function GuidedTourSpotlight({
               width: `${rect.width}px`,
               height: `${rect.height}px`,
               borderRadius: '14px',
-              border: '2px solid #2563eb',
-              boxShadow: '0 0 0 4px rgba(37, 99, 235, 0.2)',
+              border: '2px solid #22d3ee',
+              boxShadow: '0 0 0 4px rgba(34, 211, 238, 0.22)',
               pointerEvents: 'none',
               transition: 'all 0.2s ease',
             }}
@@ -317,13 +317,13 @@ export function GuidedTourSpotlight({
               fontSize: '0.67rem',
               fontWeight: 700,
               letterSpacing: '0.07em',
-              color: '#2563eb',
+              color: '#22d3ee',
               textTransform: 'uppercase',
             }}
           >
             {step.title}
           </span>
-          <span style={{ fontSize: '0.72rem', color: '#64748b', fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ fontSize: '0.72rem', color: '#9a9ab0', fontVariantNumeric: 'tabular-nums' }}>
             {stepIndex + 1} / {TOUR_STEPS.length}
           </span>
         </div>
@@ -332,7 +332,7 @@ export function GuidedTourSpotlight({
           style={{
             height: '3px',
             width: '100%',
-            background: 'rgba(15, 23, 42, 0.08)',
+            background: 'rgba(148, 163, 184, 0.16)',
             borderRadius: '999px',
             overflow: 'hidden',
             marginBottom: '10px',
@@ -342,17 +342,17 @@ export function GuidedTourSpotlight({
             style={{
               height: '100%',
               width: `${progressPct}%`,
-              background: '#2563eb',
+              background: '#22d3ee',
               transition: 'width 0.2s ease',
             }}
           />
         </div>
 
         <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '5px' }}>{step.headline}</h3>
-        <p style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.48, marginBottom: '6px' }}>
+        <p style={{ fontSize: '0.82rem', color: '#cbd5e1', lineHeight: 1.48, marginBottom: '6px' }}>
           {step.body}
         </p>
-        <p style={{ fontSize: '0.75rem', color: '#64748b', lineHeight: 1.42, marginBottom: '12px' }}>
+        <p style={{ fontSize: '0.75rem', color: '#9a9ab0', lineHeight: 1.42, marginBottom: '12px' }}>
           {step.detail}
         </p>
 
@@ -363,9 +363,9 @@ export function GuidedTourSpotlight({
             onClick={() => onStepAction(step)}
             style={{
               marginBottom: '12px',
-              borderColor: '#3b82f6',
-              color: '#1d4ed8',
-              background: 'rgba(37, 99, 235, 0.07)',
+              borderColor: '#22d3ee',
+              color: '#67e8f9',
+              background: 'rgba(34, 211, 238, 0.1)',
               fontWeight: 600,
               width: '100%',
               textAlign: 'left',
@@ -382,7 +382,7 @@ export function GuidedTourSpotlight({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#64748b',
+              color: '#9a9ab0',
               fontSize: '0.76rem',
               fontWeight: 600,
               cursor: 'pointer',
@@ -454,8 +454,8 @@ export function Mission001Panel({
       className="panel"
       aria-label="Mission 001 — Meet Your Guitar"
       style={{
-        borderColor: 'rgba(37, 99, 235, 0.35)',
-        background: 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(239,246,255,0.92) 100%)',
+        borderColor: 'rgba(34, 211, 238, 0.35)',
+        background: 'linear-gradient(180deg, rgba(20, 22, 32, 0.96) 0%, rgba(11, 16, 28, 0.96) 100%)',
       }}
     >
       <div className="panel-header" style={{ marginBottom: '8px' }}>
@@ -465,7 +465,7 @@ export function Mission001Panel({
               fontSize: '0.68rem',
               fontWeight: 700,
               letterSpacing: '0.08em',
-              color: '#2563eb',
+              color: '#22d3ee',
               textTransform: 'uppercase',
             }}
           >
@@ -492,13 +492,13 @@ export function Mission001Panel({
               style={{
                 padding: '7px 9px',
                 borderRadius: '10px',
-                background: isCurrent ? '#ffffff' : status ? 'rgba(5, 150, 105, 0.08)' : '#f8fafc',
+                background: isCurrent ? '#171c2b' : status ? 'rgba(16, 185, 129, 0.14)' : '#0b0e17',
                 border: isCurrent
                   ? `2px solid ${color}`
                   : status
-                    ? '1px solid rgba(5, 150, 105, 0.35)'
-                    : '1px solid rgba(15, 23, 42, 0.08)',
-                boxShadow: isCurrent ? `0 0 12px ${color}33` : 'none',
+                    ? '1px solid rgba(16, 185, 129, 0.4)'
+                    : '1px solid rgba(148, 163, 184, 0.14)',
+                boxShadow: isCurrent ? `0 0 12px ${color}44` : 'none',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -506,10 +506,10 @@ export function Mission001Panel({
               }}
             >
               <div>
-                <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.short}</div>
-                <div style={{ fontSize: '0.68rem', color: '#64748b' }}>{item.hz} Hz</div>
+                <div style={{ fontWeight: 700, color: '#f4f4f8' }}>{item.short}</div>
+                <div style={{ fontSize: '0.68rem', color: '#9a9ab0' }}>{item.hz} Hz</div>
               </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: status ? '#059669' : '#64748b' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: status ? '#34d399' : '#9a9ab0' }}>
                 {status === 'audio' ? '✓ Mic' : status === 'manual' ? '✓ Man' : isCurrent ? 'Now' : '·'}
               </span>
             </div>
@@ -520,8 +520,8 @@ export function Mission001Panel({
       {isFinished ? (
         <div
           style={{
-            background: '#ffffff',
-            border: '1px solid rgba(5, 150, 105, 0.35)',
+            background: '#0b0e17',
+            border: '1px solid rgba(16, 185, 129, 0.45)',
             borderRadius: '12px',
             padding: '14px 16px',
             display: 'flex',
@@ -532,13 +532,13 @@ export function Mission001Panel({
           }}
         >
           <div>
-            <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#059669' }}>
+            <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#34d399' }}>
               ✓ Mission 001 Complete
             </div>
-            <div style={{ fontSize: '0.88rem', color: '#0f172a', marginTop: '2px' }}>
+            <div style={{ fontSize: '0.88rem', color: '#f4f4f8', marginTop: '2px' }}>
               Your guitar is no longer a mystery. You have just completed your first exercise.
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '3px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#9a9ab0', marginTop: '3px' }}>
               Audio verified: {audioVerifiedCount}/6 · Manual practice: {manualCount}/6
             </div>
           </div>
@@ -556,8 +556,8 @@ export function Mission001Panel({
         currentTarget && (
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid rgba(15, 23, 42, 0.1)',
+              background: '#0b0e17',
+              border: '1px solid rgba(148, 163, 184, 0.16)',
               borderRadius: '12px',
               padding: '12px 14px',
               display: 'flex',
@@ -568,12 +568,12 @@ export function Mission001Panel({
             }}
           >
             <div>
-              <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a' }}>
+              <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#f4f4f8' }}>
                 Play: {currentTarget.label} ({currentTarget.noteName} · {currentTarget.hz} Hz)
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '3px' }}>
+              <div style={{ fontSize: '0.78rem', color: '#a6adbf', marginTop: '3px' }}>
                 {detectionStatus === 'matched' ? (
-                  <span style={{ color: '#059669', fontWeight: 700 }}>
+                  <span style={{ color: '#34d399', fontWeight: 700 }}>
                     ✓ {currentTarget.noteName} recognized! Advancing to next string...
                   </span>
                 ) : isAudioConnected ? (
@@ -641,12 +641,12 @@ export function ContextualHintToast({ hintId, onDismiss }: ContextualHintToastPr
         bottom: '16px',
         zIndex: 50,
         maxWidth: '320px',
-        background: 'rgba(255, 255, 255, 0.97)',
-        border: '1px solid rgba(37, 99, 235, 0.35)',
+        background: 'rgba(20, 22, 32, 0.97)',
+        border: '1px solid rgba(34, 211, 238, 0.42)',
         borderRadius: '14px',
         padding: '12px 14px',
-        boxShadow: '0 12px 30px rgba(15, 23, 42, 0.16)',
-        color: '#0f172a',
+        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
+        color: '#f4f4f8',
       }}
     >
       <div
@@ -658,7 +658,7 @@ export function ContextualHintToast({ hintId, onDismiss }: ContextualHintToastPr
           marginBottom: '4px',
         }}
       >
-        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#2563eb' }}>
+        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#22d3ee' }}>
           {hint.title}
         </span>
         <button
@@ -670,7 +670,7 @@ export function ContextualHintToast({ hintId, onDismiss }: ContextualHintToastPr
           Got it
         </button>
       </div>
-      <p style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.45 }}>{hint.body}</p>
+      <p style={{ fontSize: '0.78rem', color: '#a6adbf', lineHeight: 1.45 }}>{hint.body}</p>
     </aside>
   )
 }

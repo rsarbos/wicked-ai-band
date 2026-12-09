@@ -210,6 +210,41 @@ test('Phase 4: transcribeAudioToExercise converts melody buffer into playable fr
   }
 })
 
+test('Phase 4: transcribeAudioToExercise spans the full song duration (>4 bars) when maxBars is omitted', () => {
+  const sampleRate = 48000
+  const bpm = 120 // 2 sec per bar
+  const secPerBeat = 60 / bpm
+  const totalBarsExpected = 12
+  const totalSec = totalBarsExpected * 4 * secPerBeat // 24 seconds
+  const buf = new Float32Array(sampleRate * totalSec)
+
+  // Place alternating notes in every bar across all 12 bars
+  for (let bar = 0; bar < totalBarsExpected; bar++) {
+    const freq = bar % 2 === 0 ? 220.0 : 293.66
+    const start = Math.floor(bar * 4 * secPerBeat * sampleRate)
+    const len = Math.floor(1.5 * secPerBeat * sampleRate)
+    for (let i = 0; i < len && start + i < buf.length; i++) {
+      buf[start + i] = 0.4 * Math.sin((2 * Math.PI * freq * i) / sampleRate)
+    }
+  }
+
+  const fullResult = transcribeAudioToExercise(buf, sampleRate, {
+    title: 'Full Track',
+    forcedBpm: 120,
+  })
+  assert.ok(
+    fullResult.exercise.totalBars >= 11 && fullResult.exercise.totalBars <= 13,
+    `Expected ~12 bars, got ${fullResult.exercise.totalBars}`,
+  )
+  assert.equal(fullResult.backing.chords.length, fullResult.exercise.totalBars)
+  assert.equal(fullResult.backing.bassRoots.length, fullResult.exercise.totalBars)
+  const maxChartedBar = Math.max(...fullResult.exercise.notes.map((n) => n.bar))
+  assert.ok(
+    maxChartedBar >= 10,
+    `Expected charted notes past bar 10 across full song, got max bar ${maxChartedBar}`,
+  )
+})
+
 test('Phase 5 Academy: all 5 tracks and 10 lessons conform to spec §5 and track mastery', () => {
   assert.equal(ACADEMY_TRACKS.length, 5)
   assert.equal(ACADEMY_LESSONS.length, 10)

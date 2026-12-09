@@ -53,7 +53,7 @@ export function LeftStageRail({
           <circle cx="15" cy="13" r="1.4" fill="currentColor" />
         </svg>
         <span>4/4</span>
-        <svg width="28" height="16" viewBox="0 0 28 16" fill="none" stroke={isPlaying ? '#2563eb' : '#64748b'} strokeWidth="1.4">
+        <svg width="28" height="16" viewBox="0 0 28 16" fill="none" stroke={isPlaying ? '#22d3ee' : '#7f879e'} strokeWidth="1.4">
           <path d="M1 8h4l2-5 3 10 3-12 3 14 3-9 2 4h6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
@@ -76,7 +76,7 @@ export function LeftStageRail({
               style={{
                 flex: 1,
                 borderRadius: '1px',
-                background: i < signalFilled ? '#475569' : 'rgba(15, 23, 42, 0.1)',
+                background: i < signalFilled ? '#22d3ee' : 'rgba(148, 163, 184, 0.14)',
               }}
             />
           ))}
@@ -96,7 +96,7 @@ export function LeftStageRail({
           <div>
             <div className="rail-label">Current Chord · {currentChord}</div>
             <div className="rail-value">Technique:</div>
-            <div style={{ fontSize: '0.96rem', color: '#475569', fontWeight: 400 }}>
+            <div style={{ fontSize: '0.96rem', color: '#a6adbf', fontWeight: 400 }}>
               {techniqueLabel}
             </div>
           </div>
@@ -131,8 +131,8 @@ export function RightStageRail({
   return (
     <aside className="stage-rail">
       <div style={{ textAlign: 'right' }}>
-        <div style={{ fontSize: '0.92rem', fontWeight: 500 }}>Streak: {streak}</div>
-        <div style={{ fontSize: '0.92rem', fontWeight: 500, color: '#334155' }}>
+        <div style={{ fontSize: '0.92rem', fontWeight: 600, color: '#f4f4f8' }}>Streak: {streak}</div>
+        <div style={{ fontSize: '0.92rem', fontWeight: 500, color: '#a6adbf' }}>
           Success: {accuracyPct}%
         </div>
         <div style={{ marginTop: '8px', textAlign: 'left' }}>
@@ -158,11 +158,13 @@ export function RightStageRail({
             fontWeight: 600,
             textTransform: 'uppercase',
             letterSpacing: '0.05em',
-            color: '#64748b',
+            color: '#9a9ab0',
           }}
         >
           <span>2D Neck Radar</span>
-          <span>{activeTarget ? `${activeTarget.noteName} · F${activeTarget.fret}` : 'Ready'}</span>
+          <span style={{ color: '#22d3ee' }}>
+            {activeTarget ? `${activeTarget.noteName} · F${activeTarget.fret}` : 'Ready'}
+          </span>
         </div>
 
         <div className="mini-neck-header">
@@ -183,7 +185,7 @@ export function RightStageRail({
               style={
                 isTargetRow
                   ? {
-                      background: 'rgba(37, 99, 235, 0.06)',
+                      background: 'rgba(34, 211, 238, 0.1)',
                       borderRadius: '6px',
                     }
                   : undefined
@@ -191,7 +193,7 @@ export function RightStageRail({
             >
               <span
                 style={{
-                  color: isTargetRow ? '#0f172a' : '#64748b',
+                  color: isTargetRow ? '#f4f4f8' : '#7f879e',
                   fontSize: '0.74rem',
                   fontWeight: isTargetRow ? 700 : 500,
                 }}
@@ -208,10 +210,10 @@ export function RightStageRail({
                         width: isActiveCell ? '14px' : '2px',
                         height: isActiveCell ? '14px' : '34px',
                         borderRadius: isActiveCell ? '999px' : '0',
-                        background: isActiveCell ? s.color : 'rgba(71, 85, 105, 0.35)',
-                        border: isActiveCell ? '2px solid #0f172a' : 'none',
-                        boxShadow: isActiveCell ? `0 0 10px ${s.color}` : 'none',
-                        outline: isActiveCell ? '1.5px dashed rgba(15, 23, 42, 0.55)' : 'none',
+                        background: isActiveCell ? s.color : 'rgba(148, 163, 184, 0.25)',
+                        border: isActiveCell ? '2px solid #f4f4f8' : 'none',
+                        boxShadow: isActiveCell ? `0 0 12px ${s.color}` : 'none',
+                        outline: isActiveCell ? '1.5px dashed rgba(34, 211, 238, 0.65)' : 'none',
                         outlineOffset: isActiveCell ? '3px' : '0',
                         zIndex: isActiveCell ? 2 : 1,
                       }}
@@ -223,7 +225,7 @@ export function RightStageRail({
                 style={{
                   textAlign: 'right',
                   fontSize: '0.78rem',
-                  color: isTargetRow ? '#0f172a' : '#64748b',
+                  color: isTargetRow ? '#f4f4f8' : '#7f879e',
                   fontWeight: isTargetRow ? 700 : 500,
                 }}
               >
