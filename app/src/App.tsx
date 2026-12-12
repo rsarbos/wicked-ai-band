@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AcademyLesson, AcademyProgressMap } from './academy/curriculum'
 import { ACADEMY_LESSONS, loadAcademyProgress, saveLessonResult } from './academy/curriculum'
+import { loadRecordings } from './audio/recordings'
 import { playGuideNote, triggerBandStep } from './audio/backingSynth'
 import type { InputChain } from './audio/deviceManager'
 import { closeInput, enumerateAudioInputs, openInput } from './audio/deviceManager'
@@ -272,6 +273,7 @@ export function App() {
     if (!audioCtxRef.current) {
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       audioCtxRef.current = new Ctx()
+      void loadRecordings(audioCtxRef.current)
     }
     if (audioCtxRef.current.state === 'suspended') {
       void audioCtxRef.current.resume()

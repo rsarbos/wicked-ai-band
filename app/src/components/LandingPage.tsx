@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadRecordings } from '../audio/recordings'
 import { triggerBandStep } from '../audio/backingSynth'
 import { generateDynamicExercise } from '../ghost/exerciseGenerator'
 import { parseGhostIntent } from '../ghost/intentEngine'
@@ -106,6 +107,7 @@ export function LandingPage({ onLaunchStudio, masteredCount }: LandingPageProps)
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       if (!audioCtxRef.current) {
         audioCtxRef.current = new Ctx()
+        void loadRecordings(audioCtxRef.current)
       }
       if (audioCtxRef.current.state === 'suspended') {
         void audioCtxRef.current.resume()

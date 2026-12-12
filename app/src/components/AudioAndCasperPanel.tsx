@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+import { subscribeSamples, sampleStatus } from '../audio/recordings'
 import type { StemMixer, StemName } from '../types/music'
 
 export interface TunerSnapshot {
@@ -112,6 +114,7 @@ export function AudioAndCasperPanel({
   }
 
   const showAudio = viewMode === 'all' || viewMode === 'audio'
+  const band = useSyncExternalStore(subscribeSamples, sampleStatus)
   const showStems = viewMode === 'all' || viewMode === 'stems'
 
   return (
@@ -249,7 +252,7 @@ export function AudioAndCasperPanel({
                 ? 'Separating stems & charting...'
                 : loadedSong
                   ? `${loadedSong.label} (${loadedSong.method})`
-                  : 'Web Audio Backing Synth'}
+                  : <a href="/band/CREDITS.txt" target="_blank" rel="noreferrer">{band}</a>}
             </span>
             {loadedSong && (
               <button type="button" className="chip" onClick={onClearLoadedSong}>

@@ -3,6 +3,7 @@
 // electro-mechanical Rhodes tine+tonebar voices, multi-mode acoustic drums & bronze cymbals
 // with round-robin variants, open-hat pedal choke, stereo room reverb, and bus compression.
 import type { BackingData, GrooveStyle, StemMixer } from '../types/music'
+import { recordedBass, recordedDrum } from './recordings'
 import { midiToFreq } from '../types/music'
 import type { BassEvent, ChordCompEvent } from './bandPatterns'
 import { buildBandStepEvents } from './bandPatterns'
@@ -241,6 +242,7 @@ function playDrumBuffer(
   pan: number,
   reverbAmt: number,
   variant: number,
+  velocity = 1,
 ): void {
   if (gainLevel <= 0.0008) return
   const ctx = bus.ctx
@@ -259,7 +261,7 @@ function playDrumBuffer(
   }
 
   const src = ctx.createBufferSource()
-  src.buffer = getDrumBuffer(bus, kind, variant)
+  src.buffer = recordedDrum(kind, velocity) ?? getDrumBuffer(bus, kind, variant)
   const g = ctx.createGain()
   g.gain.setValueAtTime(gainLevel, when)
   src.connect(g)
@@ -286,6 +288,22 @@ function triggerBassNote(
   const gainLevel = stemVol * ev.velocity * (ev.articulation === 'ghost' ? 0.22 : 0.42)
   if (gainLevel <= 0.001) return
 
+  const recording = recordedBass(ev.midi, ev.articulation === 'pick' || ev.articulation === 'pop')
+  if (recording) {
+    const src = ctx.createBufferSource()
+    src.buffer = recording.buffer
+    src.playbackRate.value = recording.rate
+    const ghost = ev.articulation === 'ghost'
+    const end = when + (ghost ? .08 : ev.durationSec + .07)
+    const amp = ctx.createGain()
+    amp.gain.setValueAtTime(gainLevel, when)
+    amp.gain.setValueAtTime(gainLevel, ghost ? when + .016 : when + ev.durationSec * .8)
+    amp.gain.exponentialRampToValueAtTime(.0001, end)
+    src.connect(amp).connect(bus.dryBus)
+    src.start(when)
+    src.stop(end + .005)
+    return
+  }
   if (ev.articulation === 'ghost') {
     const src = ctx.createBufferSource()
     src.buffer = getStringBuffer(bus, 'bass_finger', ev.midi, 0.14, 0)
@@ -458,7 +476,7 @@ export function triggerBandStep(
     const d = events.drums
     if (d.kick) {
       const kickKind: AcousticDrumKind = d.kick.tone === 'sub' ? 'kick_sub' : 'kick'
-      playDrumBuffer(bus, kickKind, when, drumVol * d.kick.velocity, 0, 0.06, stepSixteenth)
+      playDrumBuffer(bus, kickKind, when, drumVol * d.kick.velocity, 0, 0.06, stepSixteenth, d.kick.velocity)
     }
     if (d.snare) {
       const snareKind: AcousticDrumKind = d.snare.isRim
@@ -474,6 +492,7 @@ export function triggerBandStep(
         -0.05,
         d.snare.isGhost ? 0.14 : 0.3,
         stepSixteenth + 1,
+        d.snare.velocity,
       )
     }
     if (d.hat) {
@@ -485,6 +504,7 @@ export function triggerBandStep(
         -0.24,
         d.hat.open ? 0.18 : 0.06,
         stepSixteenth + 2,
+        d.hat.velocity,
       )
     }
     if (d.ride) {
