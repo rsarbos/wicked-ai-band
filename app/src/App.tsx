@@ -13,6 +13,7 @@ import { AudioAndCasperPanel } from './components/AudioAndCasperPanel'
 import { FretboardRadar } from './components/FretboardRadar'
 import type { ChatMessage } from './components/GhostConsole'
 import { GhostConsole } from './components/GhostConsole'
+import { FretStage } from './components/FretStage'
 import { HighwayCanvas } from './components/HighwayCanvas'
 import type { LaunchStudioPayload } from './components/LandingPage'
 import { LandingPage } from './components/LandingPage'
@@ -177,6 +178,7 @@ export function App() {
   const [loopRange, setLoopRange] = useState<[number, number] | null>(null)
   const [activeSideTab, setActiveSideTab] = useState<SideNavTab>(null)
   const [isExpandedStage, setIsExpandedStage] = useState(false)
+  const [zoneView, setZoneView] = useState(true)
   const [focusMode, setFocusMode] = useState(false)
   const [showStringGutter, setShowStringGutter] = useState(true)
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null)
@@ -1567,6 +1569,9 @@ export function App() {
             )}
           </div>
           <div className="stage-topbar-right">
+            <button type="button" className="btn" onClick={() => setZoneView(v => !v)}>
+              {zoneView ? 'Classic' : 'Fret zone'}
+            </button>
             <button type="button" className={`btn btn-toggle ${focusMode ? 'active' : ''}`}
               aria-pressed={focusMode} onClick={() => setFocusMode(v => !v)}
               title="Toggle the practice maps and side meters">
@@ -1621,7 +1626,7 @@ export function App() {
           />
 
           <div className="highway-canvas-host" data-tour="playing-arena">
-            <HighwayCanvas stateRef={stateRef} />
+            {zoneView ? <FretStage stateRef={stateRef} /> : <HighwayCanvas stateRef={stateRef} />}
           </div>
 
           <RightStageRail

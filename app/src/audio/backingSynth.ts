@@ -22,6 +22,7 @@ interface StudioBus {
   ctx: AudioContext
   dryBus: GainNode
   reverbSend: GainNode
+  amp: GainNode
   drumCache: Map<string, AudioBuffer>
   voiceCache: Map<string, AudioBuffer>
   activeOpenHat: ActiveOpenHat | null
@@ -68,7 +69,7 @@ function getStudioBus(ctx: AudioContext): StudioBus {
   reverbSend.gain.value = 1.0
 
   const masterGain = ctx.createGain()
-  masterGain.gain.value = 0.92
+  masterGain.gain.value = 0.77
 
   let busInputForRoom: AudioNode = dryBus
   if (typeof ctx.createDynamicsCompressor === 'function') {
@@ -107,8 +108,26 @@ function getStudioBus(ctx: AudioContext): StudioBus {
     fallbackRoom.connect(dryBus)
   }
 
+  // A parallel stereo guitar amp. Saturate the summed strings (not individual
+  // oscillators), then roll off speaker fizz and keep the low end for bass.
+  const amp = ctx.createGain()
+  const cut = ctx.createBiquadFilter()
+  cut.type = 'highpass'
+  cut.frequency.value = 115
+  const drive = ctx.createWaveShaper()
+  drive.curve = Float32Array.from({length: 4097}, (_, i) => Math.tanh((i / 2048 - 1) * 9))
+  drive.oversample = '2x'
+  const speaker = ctx.createBiquadFilter()
+  speaker.type = 'lowpass'
+  speaker.frequency.value = 3450
+  const cabinet = ctx.createGain()
+  cabinet.gain.value = .19
+  amp.connect(cut).connect(drive).connect(speaker).connect(cabinet)
+  connectRouted({ctx, dryBus, reverbSend}, cabinet, 0, .18)
+
   const bus: StudioBus = {
     ctx,
+    amp,
     dryBus,
     reverbSend,
     drumCache: new Map<string, AudioBuffer>(),
@@ -185,7 +204,7 @@ function getRhodesBuffer(
 }
 
 function connectRouted(
-  bus: StudioBus,
+  bus: Pick<StudioBus, 'ctx' | 'dryBus' | 'reverbSend'>,
   node: AudioNode,
   pan: number,
   reverbAmount: number,
@@ -304,6 +323,17 @@ function triggerBassNote(
   g.gain.exponentialRampToValueAtTime(0.0008, stopAt)
 
   src.connect(g)
+  // Reinforce the pitched body independently of the pick transient.
+  const body = ctx.createOscillator()
+  body.type = 'triangle'
+  body.frequency.value = midiToFreq(ev.midi)
+  const level = ctx.createGain()
+  level.gain.setValueAtTime(0, when)
+  level.gain.linearRampToValueAtTime(gainLevel * .48, when + .018)
+  level.gain.exponentialRampToValueAtTime(.0001, stopAt)
+  body.connect(level).connect(bus.dryBus)
+  body.start(when)
+  body.stop(stopAt)
   // Keep bass tight and centered with a hint of room glue
   connectRouted(bus, g, 0, ev.articulation === 'sub' ? 0.08 : 0.04)
   src.start(when)
@@ -366,6 +396,27 @@ function triggerChordStrum(
     g.gain.exponentialRampToValueAtTime(0.0006, tailEnd)
 
     src.connect(g)
+    if (ev.voicingMode.startsWith('guitar')) {
+      const crunch = ev.voicingMode === 'guitar_crunch'
+      const send = ctx.createGain()
+      send.gain.value = crunch ? 2.1 : .5
+      const left = ctx.createStereoPanner()
+      left.pan.value = -.65
+      g.connect(left).connect(send)
+      const right = ctx.createStereoPanner()
+      right.pan.value = .65
+      const double = ctx.createBufferSource()
+      double.buffer = src.buffer
+      double.detune.value = idx % 2 ? 5 : -5
+      const second = ctx.createGain()
+      second.gain.setValueAtTime(perVoiceGain * .9, startAt)
+      second.gain.setValueAtTime(perVoiceGain * .7, startAt + ev.durationSec * .65)
+      second.gain.exponentialRampToValueAtTime(.0001, tailEnd + .018)
+      double.connect(second).connect(right).connect(send)
+      send.connect(bus.amp)
+      double.start(startAt + .016)
+      double.stop(tailEnd + .025)
+    }
     const revAmt =
       ev.voicingMode === 'rhodes' ? 0.28 : ev.voicingMode === 'guitar_crunch' ? 0.22 : 0.18
     connectRouted(bus, g, panSpread, revAmt)

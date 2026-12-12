@@ -1000,6 +1000,9 @@
   border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
+#highwayCanvas.fret-stage {
+  background: radial-gradient(ellipse at 20% 24%, #bd4a2f70, transparent 29%), radial-gradient(ellipse at 80% 24%, #c2412770, transparent 29%), linear-gradient(#180f17, #071323 55%, #020512);
+}
 #highwayCanvas {
   height: clamp(390px, 52vh, 620px);
   background: transparent;
@@ -1299,7 +1302,7 @@
   .stage-topbar-left { width: 100%; }
   .stage-topbar-left .panel-meta { display: none; }
   .stage-panel .stage-track-title { font-size: .95rem; }
-  .stage-topbar-right .btn { flex: 1; justify-content: center; }
+  .stage-topbar-right .btn { flex: 1; justify-content: center; padding-inline: 4px; font-size: .74rem; }
   .stage-expanded-hud { width: 100%; justify-content: space-between; }
   .stage-panel .transport-buttons { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .stage-panel .transport-buttons .btn { font-size: .75rem; padding: 6px; justify-content: center; }
