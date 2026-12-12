@@ -180,7 +180,7 @@ export function App() {
   const [activeSideTab, setActiveSideTab] = useState<SideNavTab>(null)
   const [isExpandedStage, setIsExpandedStage] = useState(false)
   const [zoneView, setZoneView] = useState(true)
-  const [focusMode, setFocusMode] = useState(false)
+  const [focusMode, setFocusMode] = useState(true)
   const [showStringGutter, setShowStringGutter] = useState(true)
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null)
   const activeLessonIdRef = useRef<string | null>(null)
@@ -1564,7 +1564,7 @@ export function App() {
         <div className="stage-topbar">
           <div className="stage-topbar-left">
             <span className="stage-track-title">{exercise.title}</span>
-            <span className="stage-chord-badge font-mono-tabular">{hud.currentChord}</span>
+            {!zoneView && <span className="stage-chord-badge font-mono-tabular">{hud.currentChord}</span>}
             <span className="panel-meta font-mono-tabular">{hud.playheadText}</span>
             {loadedSong && (
               <span className="brand-badge">Stems · {loadedSong.method}</span>
@@ -1669,7 +1669,7 @@ export function App() {
             </button>
             <button
               type="button"
-              className={spBtnClass}
+              className={`${spBtnClass} extra-control`}
               onMouseEnter={() => triggerContextualHint('star_power')}
               onClick={handleActivateStarPower}
             >
@@ -1684,7 +1684,7 @@ export function App() {
             </button>
             <button
               type="button"
-              className="btn"
+              className="btn extra-control"
               onClick={handleDemoHit}
               title="Simulate hitting current target note if no guitar is plugged in"
             >

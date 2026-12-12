@@ -52,6 +52,7 @@ export interface ChordCompEvent {
   strumStepSec: number
   strumDir: 'down' | 'up'
   voicingMode: ChordVoicingMode
+  palmMuted?: boolean
 }
 
 export interface BandStepEvents {
@@ -477,13 +478,35 @@ export function buildBandStepEvents(
   const barIndex = Math.floor(step16 / BAND_STEPS_PER_BAR) % totalBars
   const stepInBar = ((step16 % BAND_STEPS_PER_BAR) + BAND_STEPS_PER_BAR) % BAND_STEPS_PER_BAR
   const human = stepHumanize(step16, 3)
+  const drums = buildDrumEvents(stepInBar, barIndex, totalBars, style, human)
+  const bass = buildBassEvent(stepInBar, barIndex, totalBars, backing, style, beatSec)
+  const chords = buildChordEvent(stepInBar, barIndex, backing, style, beatSec)
+  // Rehearsable dynamics: lift the last two beats of the phrase, not the clock.
+  const turnaround = totalBars > 1 && barIndex === totalBars - 1
+  const intensity = turnaround && stepInBar >= 8 ? 1.06 : barIndex % 2 ? .95 : .89
+  for (const hit of Object.values(drums)) {
+    if (hit) hit.velocity = Math.min(1, hit.velocity * intensity)
+  }
+  if (bass) bass.velocity *= intensity
+  if (style === 'rock_drive' && totalBars >= 4 && barIndex === 1 && stepInBar === 15) {
+    drums.snare = { velocity: .37, isGhost: true }
+  }
+  if (chords && style !== 'ambient_drone') {
+    chords.velocity *= intensity * (.95 + .08 * human)
+    chords.strumStepSec *= (.82 + .36 * human) * (chords.strumDir === 'up' ? .8 : 1)
+    if (style === 'rock_drive') {
+      chords.palmMuted = stepInBar === 6 || (stepInBar === 12 && !turnaround)
+      if (chords.palmMuted) chords.durationSec = Math.min(.16, beatSec * .29)
+      // Release before a chord change and leave space for the closing tom fill.
+      if (stepInBar === 12 && turnaround) chords.durationSec = beatSec * .22
+      if (stepInBar === 0) chords.durationSec = beatSec * 1.28
+    }
+  }
 
   return {
     barIndex,
     stepInBar,
     swingOffsetSec: computeSwingOffsetSec(step16, style, safeBpm),
-    drums: buildDrumEvents(stepInBar, barIndex, totalBars, style, human),
-    bass: buildBassEvent(stepInBar, barIndex, totalBars, backing, style, beatSec),
-    chords: buildChordEvent(stepInBar, barIndex, backing, style, beatSec),
+    drums, bass, chords,
   }
 }

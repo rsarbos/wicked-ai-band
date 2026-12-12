@@ -381,6 +381,16 @@ function triggerChordStrum(
 
   ordered.forEach((midi, idx) => {
     const startAt = when + idx * ev.strumStepSec
+    const muted = ev.palmMuted && tone !== 'auto'
+    const pickGain = perVoiceGain * (idx === 0 ? 1.08 : 1 - idx * .045)
+    function routePick(source: AudioBufferSourceNode, output: GainNode) {
+      if (!muted) { source.connect(output); return }
+      const damp = ctx.createBiquadFilter()
+      damp.type = 'lowpass'
+      damp.frequency.setValueAtTime(3100, startAt)
+      damp.frequency.exponentialRampToValueAtTime(580, startAt + .06)
+      source.connect(damp).connect(output)
+    }
     const panSpread = ordered.length > 1 ? -0.26 + (idx / (ordered.length - 1)) * 0.52 : 0
 
     if (tone === 'auto' && ev.voicingMode === 'pad') {
@@ -414,11 +424,11 @@ function triggerChordStrum(
 
     const g = ctx.createGain()
     const tailEnd = startAt + ev.durationSec
-    g.gain.setValueAtTime(perVoiceGain, startAt)
-    g.gain.setValueAtTime(perVoiceGain * 0.84, startAt + Math.max(0.015, ev.durationSec * 0.65))
+    g.gain.setValueAtTime(pickGain, startAt)
+    g.gain.setValueAtTime(pickGain * (muted ? .38 : .84), startAt + Math.max(.015, ev.durationSec * .65))
     g.gain.exponentialRampToValueAtTime(0.0006, tailEnd)
 
-    src.connect(g)
+    routePick(src, g)
     if (tone === 'drive') {
       const send = ctx.createGain()
       send.gain.value = 2.1
@@ -435,7 +445,8 @@ function triggerChordStrum(
       second.gain.setValueAtTime(perVoiceGain * .9, startAt)
       second.gain.setValueAtTime(perVoiceGain * .7, startAt + ev.durationSec * .65)
       second.gain.exponentialRampToValueAtTime(.0001, tailEnd + .018)
-      double.connect(second).connect(right).connect(send)
+      routePick(double, second)
+      second.connect(right).connect(send)
       send.connect(bus.amp)
       double.start(startAt + .016)
       double.stop(tailEnd + .025)

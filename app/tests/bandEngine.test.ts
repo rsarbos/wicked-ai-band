@@ -114,6 +114,14 @@ test('BandEngine: bar index wraps cleanly across chord progression and stepHuman
   }
 })
 
+test('Rock strums leave room for the turnaround and damp the upstroke', () => {
+  const at = (step: number) => buildBandStepEvents(step, SAMPLE_BACKING, 'rock_drive', 100)
+  assert.equal(at(6).chords?.palmMuted, true)
+  assert.ok(at(6).chords!.durationSec < at(0).chords!.durationSec)
+  assert.ok(at(60).chords!.durationSec < .15)
+  assert.equal(at(31).drums.snare?.isGhost, true)
+})
+
 test('PhysicalModels: Karplus-Strong strings stay bounded, decay naturally, and tune accurately', () => {
   const sr = 48000
   const bassVoices: StringVoiceKind[] = ['bass_finger', 'bass_pick', 'bass_pop', 'bass_sub']
