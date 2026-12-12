@@ -157,7 +157,7 @@ export function SideNavDrawer({
           })}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
+        <div className="side-nav-utilities">
           <button
             type="button"
             className="side-nav-btn"

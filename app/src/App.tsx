@@ -177,6 +177,7 @@ export function App() {
   const [loopRange, setLoopRange] = useState<[number, number] | null>(null)
   const [activeSideTab, setActiveSideTab] = useState<SideNavTab>(null)
   const [isExpandedStage, setIsExpandedStage] = useState(false)
+  const [focusMode, setFocusMode] = useState(false)
   const [showStringGutter, setShowStringGutter] = useState(true)
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null)
   const activeLessonIdRef = useRef<string | null>(null)
@@ -1389,7 +1390,7 @@ export function App() {
 
   return (
     <div className="studio-layout">
-      <div className="app-shell">
+      <div className={`app-shell${focusMode && onboarding.phase !== 'tour' ? ' focus-mode' : ''}`}>
       {/* Non-Blocking Left Expandable Navigation Rail & Drawer */}
       <SideNavDrawer
         activeTab={activeSideTab}
@@ -1503,7 +1504,7 @@ export function App() {
       <section className="panel" data-tour="previz-map">
         <div className="panel-header">
           <div className="panel-title">
-            Phrase Pre-Visualization Map · Click any bar or gem to scrub
+            Phrase map · Select a bar to loop or tap the timeline to seek
           </div>
           <div className="panel-meta">
             {hud.playheadText}
@@ -1566,6 +1567,11 @@ export function App() {
             )}
           </div>
           <div className="stage-topbar-right">
+            <button type="button" className={`btn btn-toggle ${focusMode ? 'active' : ''}`}
+              aria-pressed={focusMode} onClick={() => setFocusMode(v => !v)}
+              title="Toggle the practice maps and side meters">
+              {focusMode ? 'Show tools' : 'Focus'}
+            </button>
             {isExpandedStage && (
               <div className="stage-expanded-hud font-mono-tabular">
                 <span>Score {hud.score.toLocaleString()}</span>
@@ -1585,20 +1591,25 @@ export function App() {
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
                   </svg>
-                  Exit Expand (Esc)
+                  Exit full view
                 </>
               ) : (
                 <>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
                   </svg>
-                  Expand View
+                  Full view
                 </>
               )}
             </button>
           </div>
         </div>
 
+        <div className="stage-summary">
+          <span>{hud.techniqueLabel}</span>
+          <span>{hud.accuracyPct}% accuracy</span>
+          <span>{hud.streak} streak</span>
+        </div>
         <div className="hero-stage">
           <LeftStageRail
             tempoBpm={tempoBpm}

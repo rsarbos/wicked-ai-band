@@ -211,11 +211,13 @@ function drawHighway(
   const { exercise, currentBeat, starPowerActive, hitIds, liveVibratoCents, detectedMidi } = state
   const dt = Math.min(0.05, Math.max(0.001, (nowMs - prevFrameMs) / 1000))
 
-  const topY = 26
-  const hitY = h - 62
+  const topY = 36
+  const hitY = h - 104
   const botY = h - 6
-  const topHalfW = Math.min(w * 0.145, 86)
-  const botHalfW = Math.min(w * 0.36, 250)
+  const topHalfW = Math.min(w * 0.115, 96)
+  const botHalfW = Math.min(w * 0.405, 520)
+  // Keep note heads, sustain tails and beat lines in the same depth space.
+  const project = (distance: number) => (1 - distance) / (1 + .92 * distance)
   const cx = w / 2
   const lookAheadBeats = 4.5
   const beatPhase = currentBeat % 1
@@ -343,7 +345,7 @@ function drawHighway(
   for (let b = startBeat; b <= startBeat + 5; b += 0.5) {
     const rel = (b - currentBeat) / lookAheadBeats
     if (rel < 0 || rel > 1) continue
-    const persp = 1 - rel
+    const persp = project(rel)
     const y = topY + persp * (hitY - topY)
     const halfW = topHalfW + persp * (botHalfW - topHalfW)
     const isBarLine = Math.abs(b % BEATS_PER_BAR) < 0.001
@@ -427,7 +429,7 @@ function drawHighway(
     if (b % BEATS_PER_BAR !== 0) continue
     const rel = (b - currentBeat) / lookAheadBeats
     if (rel < 0.08 || rel > 1) continue
-    const persp = 1 - rel
+    const persp = project(rel)
     const y = topY + persp * (hitY - topY)
     const halfW = topHalfW + persp * (botHalfW - topHalfW)
     ctx.fillStyle = 'rgba(148, 163, 184, 0.88)'
@@ -438,126 +440,70 @@ function drawHighway(
   ctx.textAlign = 'left'
 
   // 4. Foreground 3D Guitar Neck, Headstock & Numbered Frets at Bottom Strike Zone
-  const headstockW = w >= 340 ? Math.min(92, Math.max(54, w * 0.11)) : 0
-  const neckLeft = Math.max(14 + headstockW, cx - runwayBotHalfW - 22)
-  const neckRight = Math.min(w - 14, cx + runwayBotHalfW + 64)
-  const neckW = Math.max(120, neckRight - neckLeft)
-  const neckTopY = hitY - 12
-  const neckBotY = botY - 14
-  const neckH = neckBotY - neckTopY
+  const scale = Math.min(1, w / 500)
+  const neckLeft = 10 + 132 * scale
+  const neckRight = w - 12
+  const neckW = neckRight - neckLeft
+  const neckH = 46 * scale
+  const centerY = hitY + 54
+  const neckTopY = centerY - neckH / 2
+  const neckBotY = centerY + neckH / 2
   const fretCount = 12
   const fretW = neckW / fretCount
 
   ctx.save()
 
-  // 4a. Electric Guitar Headstock attached cleanly to left of the bone nut
-  if (headstockW > 0) {
-    const hxRight = neckLeft + 1
-    const hxLeft = neckLeft - headstockW
-
+  // Local coordinates anchored to the nut. Uniform scaling keeps both wings symmetrical.
+  ctx.save()
+  ctx.translate(neckLeft, centerY)
+  ctx.scale(scale, scale)
+  const lacquer = ctx.createLinearGradient(-105, -32, -78, 34)
+  lacquer.addColorStop(0, '#090a10')
+  lacquer.addColorStop(.35, '#343744')
+  lacquer.addColorStop(.43, '#181924')
+  lacquer.addColorStop(1, '#05060b')
+  const face = new Path2D('M1 -23 Q-8 -21 -17 -31 L-96 -27 Q-112 -25 -127 -32 C-123 -21 -141 -12 -124 0 C-141 12 -123 21 -127 32 Q-112 25 -96 27 L-17 31 Q-8 21 1 23 Z')
+  ctx.fillStyle = lacquer
+  ctx.fill(face)
+  ctx.strokeStyle = starPowerActive ? '#ff974c' : '#cdbb9d'
+  ctx.lineWidth = 1.6
+  ctx.stroke(face)
+  ctx.fillStyle = '#ece4cf'
+  ctx.fill(new Path2D('M-117 0 L-107 -8 L-109 -2 L-95 0 L-109 2 L-107 8 Z'))
+  for (const side of [-1, 1]) {
     ctx.save()
-    const hsGrad = ctx.createLinearGradient(hxLeft, neckTopY - 20, hxRight, neckBotY)
-    hsGrad.addColorStop(0, '#0b1120')
-    hsGrad.addColorStop(0.5, '#1d161b')
-    hsGrad.addColorStop(1, '#0c1220')
-
-    ctx.beginPath()
-    ctx.moveTo(hxRight, neckTopY)
-    ctx.quadraticCurveTo(
-      hxRight - headstockW * 0.16,
-      neckTopY - 9,
-      hxRight - headstockW * 0.34,
-      neckTopY - 14,
-    )
-    ctx.lineTo(hxLeft + headstockW * 0.14, neckTopY - 22)
-    ctx.quadraticCurveTo(hxLeft - 4, neckTopY - 21, hxLeft, neckTopY - 5)
-    ctx.quadraticCurveTo(hxLeft + headstockW * 0.08, neckBotY - 1, hxLeft + headstockW * 0.32, neckBotY - 2)
-    ctx.quadraticCurveTo(hxRight - headstockW * 0.24, neckBotY - 3, hxRight, neckBotY)
-    ctx.closePath()
-
-    ctx.fillStyle = hsGrad
-    ctx.fill()
-    ctx.strokeStyle = starPowerActive ? 'rgba(255, 138, 76, 0.72)' : 'rgba(56, 189, 248, 0.5)'
-    ctx.lineWidth = 1.4
-    ctx.stroke()
-
-    // Subtle ember/obsidian sheen strip on headstock face
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(hxRight - 8, neckTopY - 3)
-    ctx.lineTo(hxLeft + 14, neckTopY - 16)
-    ctx.stroke()
-
-    // 6 Chrome Tuning Pegs + Posts + Tapered Strings from Nut to Posts
-    const tuningPosts: Array<{ postX: number; postY: number; nutY: number; strIdx: number }> = []
-    for (let i = 0; i < 6; i++) {
-      // Top-left peg = Low E (idx 0) .. nearest-nut peg = High e (idx 5)
-      const t = i / 5
-      const railX = hxLeft + headstockW * 0.17 + t * (headstockW * 0.68)
-      const railY = neckTopY - 19 + t * 8.5
-
-      // Tuning key shaft & machined chrome button sticking above rail
-      ctx.strokeStyle = '#cbd5e1'
-      ctx.lineWidth = 2.2
+    ctx.scale(1, side)
+    const chrome = ctx.createLinearGradient(0, 34, 0, 42)
+    chrome.addColorStop(0, '#778196')
+    chrome.addColorStop(.4, '#ffffff')
+    chrome.addColorStop(1, '#64748b')
+    for (let i = 0; i < 3; i++) {
+      const x = -27 - i * 30
+      const y = 21 - i * 1.5
+      ctx.fillStyle = '#bdc6d4'
+      ctx.fillRect(x - 1.5, 30 - i, 3, 7 + i)
+      ctx.fillStyle = chrome
       ctx.beginPath()
-      ctx.moveTo(railX, railY + 2)
-      ctx.lineTo(railX - 1.5, railY - 7)
-      ctx.stroke()
-
-      const pegGrad = ctx.createLinearGradient(railX - 6, railY - 12, railX + 3, railY - 5)
-      pegGrad.addColorStop(0, '#f8fafc')
-      pegGrad.addColorStop(0.5, '#94a3b8')
-      pegGrad.addColorStop(1, '#334155')
-      ctx.fillStyle = pegGrad
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'
-      ctx.lineWidth = 0.9
-      ctx.beginPath()
-      ctx.roundRect(railX - 5.5, railY - 11.5, 8.5, 5.2, 2)
+      ctx.roundRect(x - 7, 34, 14, 8, 3.5)
       ctx.fill()
-      ctx.stroke()
-
-      // Staggered post position inside headstock body
-      const postX = railX
-      const postY = neckTopY - 8 + t * (neckH * 0.56)
-      // String mapping: idx 0 (Low E, bottom of neck) routes furthest up/left, idx 5 (High e, top) routes closest
-      const nutY = neckTopY + 6 + ((5 - i) / 5) * (neckH - 12)
-      tuningPosts.push({ postX, postY, nutY, strIdx: i })
-    }
-
-    // Tapered strings from nut into headstock tuning posts
-    for (const p of tuningPosts) {
-      const sInfo = STRINGS[p.strIdx]
-      ctx.strokeStyle = starPowerActive ? '#22d3ee' : sInfo.color
-      ctx.globalAlpha = 0.78
-      ctx.lineWidth = 1.2 + p.strIdx * 0.08
+      ctx.strokeStyle = '#c7c9d3'
+      ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.moveTo(neckLeft, p.nutY)
-      ctx.lineTo(p.postX, p.postY)
+      ctx.moveTo(0, (0.5 - i / 5) * (neckH - 12) / scale)
+      ctx.lineTo(x, y)
       ctx.stroke()
-    }
-    ctx.globalAlpha = 1
-
-    // Chrome tuning post bushings on top of string wraps
-    for (const p of tuningPosts) {
-      ctx.fillStyle = '#1e293b'
+      ctx.fillStyle = '#dae0ee'
       ctx.beginPath()
-      ctx.arc(p.postX, p.postY, 3.6, 0, Math.PI * 2)
+      ctx.arc(x, y, 4.2, 0, Math.PI * 2)
       ctx.fill()
-
-      ctx.fillStyle = '#e2e8f0'
+      ctx.fillStyle = '#41495b'
       ctx.beginPath()
-      ctx.arc(p.postX, p.postY, 2.0, 0, Math.PI * 2)
+      ctx.arc(x, y, 2.4, 0, Math.PI * 2)
       ctx.fill()
     }
-
-    // Mini Wicked emblem dot at headstock tip
-    ctx.fillStyle = starPowerActive ? '#ff8a4c' : '#22d3ee'
-    ctx.beginPath()
-    ctx.arc(hxLeft + 8, neckTopY - 6, 2.1, 0, Math.PI * 2)
-    ctx.fill()
     ctx.restore()
   }
+  ctx.restore()
 
   // 4b. Foreground dark rosewood / obsidian fingerboard bar
   const fgNeckGrad = ctx.createLinearGradient(0, neckTopY, 0, neckBotY)
@@ -710,8 +656,8 @@ function drawHighway(
 
     const clampedStart = Math.max(0, Math.min(1, relStart))
     const clampedEnd = Math.max(0, Math.min(1, relEnd))
-    const perspStart = 1 - clampedStart
-    const perspEnd = 1 - clampedEnd
+    const perspStart = project(clampedStart)
+    const perspEnd = project(clampedEnd)
 
     const sIdx = stringIdx(n.string)
     const yStart = topY + perspStart * (hitY - topY)

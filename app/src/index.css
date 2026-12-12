@@ -611,6 +611,8 @@
   }
 }
 
+.side-nav-utilities { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
 /* Top Header & Minimalist HUD */
 .top-hud {
   display: flex;
@@ -848,7 +850,7 @@
 .hero-stage {
   position: relative;
   display: grid;
-  grid-template-columns: 205px 1fr 272px;
+  grid-template-columns: 158px minmax(0, 1fr) 246px;
   gap: 14px;
   align-items: stretch;
 }
@@ -856,7 +858,7 @@
 .stage-panel.expanded .hero-stage {
   flex: 1;
   min-height: 380px;
-  grid-template-columns: 200px 1fr 276px;
+  grid-template-columns: 160px minmax(0, 1fr) 246px;
 }
 
 @media (max-width: 980px) {
@@ -999,7 +1001,7 @@
 }
 
 #highwayCanvas {
-  height: 360px;
+  height: clamp(390px, 52vh, 620px);
   background: transparent;
 }
 
@@ -1262,6 +1264,47 @@
 
 .control-row input[type="range"] {
   accent-color: #22d3ee;
+}
+
+/* Lead with the instrument; keep the practice tools close, below playback. */
+.app-shell > [data-tour='previz-map'] { order: 2; }
+.stage-panel:not(.expanded) { display: flex; flex-direction: column; }
+.stage-panel .fretboard-strip-wrap { order: 2; }
+.stage-panel .transport-bar { padding: 12px 0; border-block: 1px solid #94a3b822; }
+.stage-panel .stage-track-title { font-size: 1.12rem; letter-spacing: -.03em; }
+.stage-panel .stage-rail { min-width: 0; background: #090d1780; padding: 12px; border-radius: 12px; }
+.stage-panel .highway-canvas-host { min-width: 0; }
+.stage-panel .btn { min-height: 40px; border-radius: 10px; }
+.stage-summary { display: none; }
+.focus-mode .stage-summary { display: flex; }
+.stage-summary { justify-content: space-between; gap: 6px; color: #bccbe1; font-size: .74rem; margin-bottom: 8px; }
+.stage-summary span:first-child { color: #67e8f9; }
+.focus-mode :is(.stage-rail, .fretboard-strip-wrap, [data-tour='previz-map']) { display: none; }
+.focus-mode .stage-panel .hero-stage { grid-template-columns: minmax(0, 1fr); }
+.focus-mode .stage-panel:not(.expanded) #highwayCanvas { height: clamp(390px, 100dvh - 222px, 860px); }
+@media (max-width: 980px) {
+  .stage-panel .stage-rail { display: none; }
+  .stage-summary { display: flex; }
+  .stage-panel, .stage-panel.expanded { padding: 10px; }
+  .stage-panel .stage-topbar { gap: 6px; }
+  .stage-topbar-left { gap: 6px; }
+  .stage-topbar-right { flex: 1; justify-content: flex-end; }
+  .stage-panel .transport-bar { gap: 10px; }
+}
+@media (max-width: 767px) {
+  .side-nav-utilities { flex-direction: row; gap: 0; }
+  .side-nav-items, .side-nav-utilities { display: contents; }
+  .side-nav-rail { justify-content: space-around; gap: 0; padding: 3px; }
+  .side-nav-rail .side-nav-btn { min-width: 0; width: 14%; padding-inline: 0; }
+  .stage-topbar-left { width: 100%; }
+  .stage-topbar-left .panel-meta { display: none; }
+  .stage-panel .stage-track-title { font-size: .95rem; }
+  .stage-topbar-right .btn { flex: 1; justify-content: center; }
+  .stage-expanded-hud { width: 100%; justify-content: space-between; }
+  .stage-panel .transport-buttons { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .stage-panel .transport-buttons .btn { font-size: .75rem; padding: 6px; justify-content: center; }
+  .stage-panel .tempo-box { width: 100%; justify-content: center; }
+  .focus-mode .stage-panel:not(.expanded) #highwayCanvas, .stage-panel:not(.expanded) #highwayCanvas { height: clamp(360px, 100dvh - 390px, 520px); }
 }
 
 .studio-layout select {
