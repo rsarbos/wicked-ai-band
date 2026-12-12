@@ -1,11 +1,17 @@
 Wicked AI Band / recorded rhythm section
 
-All drum MP3s (42 files, excluding finger* and pick*): adaptations of Salamander Drumkit by Rytmenpinne (Alexander Holm).
+All drum MP3s (42 files, excluding finger*, pick*, electric* and nylon*): adaptations of Salamander Drumkit by Rytmenpinne (Alexander Holm).
 Source: https://github.com/studiorack/salamander-drumkit/tree/8b6faa8847b4c02f4b5dd42c1836c28ffbe89d33
 Original and these adapted drum samples: CC BY-SA 3.0 Unported, https://creativecommons.org/licenses/by-sa/3.0/ (see DRUM-LICENSE.txt).
 
 finger* and pick* (25 files): Finger Bass YR and Picked Bass YR, Yamaha RBX recordings by Andrea Biasior, edited for FreePats by Roberto.
 Source: https://github.com/freepats/electric-bass-YR/tree/8dcb7ea9116f417273ef8c030d15e7b3aa654301
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ (see BASS-LICENSE.txt).
+
+electric* (26 files): FreePats Electric Guitar FSBS Clean, Fender bridge pickup.
+https://github.com/freepats/electric-guitar-FSBS-clean/tree/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91
+nylon* (14 files): Spanish Classical Guitar, Roberto / FreePats, 2019-06-18.
+https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
+Both guitar banks: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ (mono MP3).
 
 Changes: selected takes, trimmed starts and tails, level normalized, end fades, MP3 encoding (stereo drums, mono bass), renamed for playback mapping.

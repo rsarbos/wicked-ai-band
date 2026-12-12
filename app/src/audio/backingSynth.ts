@@ -3,7 +3,7 @@
 // electro-mechanical Rhodes tine+tonebar voices, multi-mode acoustic drums & bronze cymbals
 // with round-robin variants, open-hat pedal choke, stereo room reverb, and bus compression.
 import type { BackingData, GrooveStyle, StemMixer } from '../types/music'
-import { recordedBass, recordedDrum } from './recordings'
+import { recordedBass, recordedDrum, recordedGuitar, guitarTone } from './recordings'
 import { midiToFreq } from '../types/music'
 import type { BassEvent, ChordCompEvent } from './bandPatterns'
 import { buildBandStepEvents } from './bandPatterns'
@@ -367,6 +367,9 @@ function triggerChordStrum(
 ): void {
   const ctx = bus.ctx
   if (ev.midis.length === 0) return
+  const preference = guitarTone()
+  const tone = preference !== 'auto' ? preference : ev.voicingMode === 'guitar_crunch' ? 'drive'
+    : ev.voicingMode === 'guitar_clean' ? 'clean' : 'auto'
 
   const ordered =
     ev.strumDir === 'up'
@@ -380,7 +383,7 @@ function triggerChordStrum(
     const startAt = when + idx * ev.strumStepSec
     const panSpread = ordered.length > 1 ? -0.26 + (idx / (ordered.length - 1)) * 0.52 : 0
 
-    if (ev.voicingMode === 'pad') {
+    if (tone === 'auto' && ev.voicingMode === 'pad') {
       const src = ctx.createBufferSource()
       src.buffer = getRhodesBuffer(bus, midi, ev.durationSec, 0.55)
       const g = ctx.createGain()
@@ -396,16 +399,18 @@ function triggerChordStrum(
     }
 
     const src = ctx.createBufferSource()
-    src.buffer =
-      ev.voicingMode === 'rhodes'
+    const take = tone === 'auto' ? undefined : recordedGuitar(midi, tone === 'nylon')
+    src.playbackRate.value = take?.rate ?? 1
+    src.buffer = take?.buffer ?? (
+      tone === 'auto' && ev.voicingMode === 'rhodes'
         ? getRhodesBuffer(bus, midi, ev.durationSec, ev.velocity)
         : getStringBuffer(
             bus,
-            ev.voicingMode === 'guitar_crunch' ? 'guitar_crunch' : 'guitar_clean',
+            tone === 'drive' ? 'guitar_crunch' : 'guitar_clean',
             midi,
             ev.durationSec,
             stepIndex + idx,
-          )
+          ))
 
     const g = ctx.createGain()
     const tailEnd = startAt + ev.durationSec
@@ -414,10 +419,9 @@ function triggerChordStrum(
     g.gain.exponentialRampToValueAtTime(0.0006, tailEnd)
 
     src.connect(g)
-    if (ev.voicingMode.startsWith('guitar')) {
-      const crunch = ev.voicingMode === 'guitar_crunch'
+    if (tone === 'drive') {
       const send = ctx.createGain()
-      send.gain.value = crunch ? 2.1 : .5
+      send.gain.value = 2.1
       const left = ctx.createStereoPanner()
       left.pan.value = -.65
       g.connect(left).connect(send)
@@ -425,6 +429,7 @@ function triggerChordStrum(
       right.pan.value = .65
       const double = ctx.createBufferSource()
       double.buffer = src.buffer
+      double.playbackRate.value = src.playbackRate.value
       double.detune.value = idx % 2 ? 5 : -5
       const second = ctx.createGain()
       second.gain.setValueAtTime(perVoiceGain * .9, startAt)

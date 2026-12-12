@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useSyncExternalStore } from 'react'
-import { subscribeSamples, sampleStatus } from '../audio/recordings'
+import { subscribeSamples, sampleStatus, selectTone, guitarTone, type GuitarTone } from '../audio/recordings'
 import type { StemMixer, StemName } from '../types/music'
 
 export interface TunerSnapshot {
@@ -114,6 +114,7 @@ export function AudioAndCasperPanel({
   }
 
   const showAudio = viewMode === 'all' || viewMode === 'audio'
+  const tone = useSyncExternalStore(subscribeSamples, guitarTone)
   const band = useSyncExternalStore(subscribeSamples, sampleStatus)
   const showStems = viewMode === 'all' || viewMode === 'stems'
 
@@ -244,6 +245,14 @@ export function AudioAndCasperPanel({
 
       {showStems && (
         <div className="sub-section" data-tour="stem-isolator">
+        {!loadedSong && <label className="panel-title">Rhythm guitar
+          <select value={tone} onChange={e => selectTone(e.target.value as GuitarTone)}>
+            <option value="auto">Auto · follow groove</option>
+            <option value="clean">Clean electric</option>
+            <option value="drive">Overdriven electric</option>
+            <option value="nylon">Acoustic · nylon</option>
+          </select>
+        </label>}
         <div className="panel-header" style={{ marginBottom: '4px' }}>
           <div className="panel-title">Casper Real-Time Stem Isolator</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

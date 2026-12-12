@@ -3,10 +3,15 @@ import type { AcousticDrumKind } from './physicalModels'
 // Immutable buffers can be reused by the landing preview and studio contexts.
 const buffers = new Map<string, AudioBuffer>()
 const drums = ['kick','snare','hat_closed','hatSoft','crash','hat_open','snareSoft','kickSoft','snare_ghost','ride','ride_bell','rim','tom_hi','tom_lo']
+const nylon = [40,43,45,48,50,52,55,57,60,62,64,67,69,72]
+const electric = [40,41,45,48,50,52,55,59,61,64,67,71,72]
 const keys = [
   ...drums.slice(0,5).map(name => name+'1'),
   ...Array.from({length:13}, (_,i) => 'pick'+(28+i)),
   ...Array.from({length:12}, (_,i) => 'finger'+(28+i)),
+  ...electric.map(root => `electric${root}-1`),
+  ...nylon.map(root => `nylon${root}`),
+  ...electric.map(root => `electric${root}-2`),
   ...drums.slice(5).map(name => name+'1'),
   ...drums.flatMap(name => [name+'2', name+'3']),
 ]
@@ -53,6 +58,24 @@ export function recordedDrum(kind: AcousticDrumKind, velocity: number) {
   const take = (takes.get(layer) ?? 0) % 3 + 1
   takes.set(layer,take)
   return buffers.get(layer+take) ?? buffers.get(layer+'1') ?? buffers.get(instrument+'1')
+}
+
+export type GuitarTone = 'auto' | 'clean' | 'drive' | 'nylon'
+let tone: GuitarTone = 'auto'
+export const guitarTone = () => tone
+export function selectTone(next: GuitarTone) {
+  tone = next
+  listeners.forEach(fn => fn())
+}
+
+export function recordedGuitar(midi: number, acoustic: boolean) {
+  const roots = acoustic ? nylon : electric
+  const root = roots.reduce((a,b) => Math.abs(b-midi) < Math.abs(a-midi) ? b : a)
+  const key = `electric${root}`
+  const take = takes.get(key) === 1 ? 2 : 1
+  takes.set(key, take)
+  const buffer = acoustic ? buffers.get(`nylon${root}`) : buffers.get(`${key}-${take}`) ?? buffers.get(`${key}-1`)
+  return buffer && { buffer, rate: 2 ** ((midi-root)/12) }
 }
 
 export function recordedBass(midi: number, picked: boolean) {
